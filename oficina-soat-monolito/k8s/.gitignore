@@ -1,0 +1,5 @@
+.env
+secret.yaml
+regcred*
+*.rendered.yaml
+*.local.yaml
