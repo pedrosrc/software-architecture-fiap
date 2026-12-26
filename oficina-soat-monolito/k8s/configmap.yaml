@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: oficina-soat-monolito-config
+  labels:
+    app: oficina-soat-monolito
+data:
+  PORT: "3000"
+  NODE_ENV: "production"
+  NEW_RELIC_ENABLED: "true"
+  NEW_RELIC_APP_NAME: "oficina-soat-monolito"
+  NEW_RELIC_LOG: "stdout"

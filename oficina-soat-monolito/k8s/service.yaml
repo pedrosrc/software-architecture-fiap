@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: svc-oficina-soat-monolito
+  labels:
+    app: oficina-soat-monolito
+spec:
+  type: LoadBalancer
+  selector:
+    app: oficina-soat-monolito
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

@@ -1,0 +1,73 @@
+name: Monolito Destroy
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmacao:
+        description: "Digite destruir para confirmar a remoção de toda a infraestrutura"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monolito-aws
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+  TF_DIR: oficina-soat-monolito/infra/terraform
+  TF_STATE_KEY: oficina-soat-monolito/terraform.tfstate
+
+jobs:
+  destroy:
+    name: Terraform destroy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validar confirmação
+        env:
+          CONFIRMACAO: ${{ inputs.confirmacao }}
+        run: |
+          if [ "$CONFIRMACAO" != "destruir" ]; then
+            echo "Confirmação inválida. Nada foi removido."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+
+      - name: Terraform init
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          : "${TF_STATE_BUCKET:?defina a variável TF_STATE_BUCKET no repositório}"
+          terraform -chdir="$TF_DIR" init -input=false -lockfile=readonly \
+            -backend-config="bucket=$TF_STATE_BUCKET" \
+            -backend-config="key=$TF_STATE_KEY" \
+            -backend-config="region=$AWS_REGION"
+
+      - name: Remover o Load Balancer criado pelo Kubernetes
+        run: |
+          if cluster_name="$(terraform -chdir="$TF_DIR" output -raw cluster_name 2>/dev/null)" &&
+            aws eks describe-cluster --region "$AWS_REGION" --name "$cluster_name" >/dev/null 2>&1; then
+            aws eks update-kubeconfig --region "$AWS_REGION" --name "$cluster_name"
+            kubectl delete -f oficina-soat-monolito/k8s/service.yaml --ignore-not-found --wait=true --timeout=10m
+          fi
+
+      - name: Terraform destroy
+        env:
+          TF_VAR_aws_region: ${{ env.AWS_REGION }}
+          TF_VAR_db_password: ${{ secrets.DB_PASSWORD }}
+        run: terraform -chdir="$TF_DIR" destroy -input=false -auto-approve

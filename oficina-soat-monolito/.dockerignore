@@ -1,0 +1,10 @@
+node_modules
+coverage
+prisma/generated
+.env
+.env.*
+.git
+tests
+infra
+k8s
+*.md

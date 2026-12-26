@@ -1,0 +1,6 @@
+aws_region             = "us-east-1"
+cluster_name           = "soat-k8s-cluster"
+node_instance_types    = ["t3.small"]
+node_desired_size      = 2
+install_metrics_server = true
+skip_final_snapshot    = true
