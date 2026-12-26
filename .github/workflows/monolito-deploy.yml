@@ -1,0 +1,149 @@
+name: Monolito Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      escopo:
+        description: "O que implantar"
+        type: choice
+        required: true
+        default: aplicacao
+        options:
+          - aplicacao
+          - infra-e-aplicacao
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monolito-aws
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+  TF_DIR: oficina-soat-monolito/infra/terraform
+  TF_STATE_KEY: oficina-soat-monolito/terraform.tfstate
+
+jobs:
+  image:
+    name: Build e push da imagem
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: tag
+        run: echo "tag=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: oficina-soat-monolito
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/oficina-soat-monolito:${{ steps.tag.outputs.tag }}
+            ${{ secrets.DOCKER_USERNAME }}/oficina-soat-monolito:latest
+
+  deploy:
+    name: Infraestrutura e rollout
+    needs: image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+
+      - name: Terraform init
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          : "${TF_STATE_BUCKET:?defina a variável TF_STATE_BUCKET no repositório}"
+          terraform -chdir="$TF_DIR" init -input=false -lockfile=readonly \
+            -backend-config="bucket=$TF_STATE_BUCKET" \
+            -backend-config="key=$TF_STATE_KEY" \
+            -backend-config="region=$AWS_REGION"
+
+      - name: Terraform plan e apply
+        if: inputs.escopo == 'infra-e-aplicacao'
+        env:
+          TF_VAR_aws_region: ${{ env.AWS_REGION }}
+          TF_VAR_db_password: ${{ secrets.DB_PASSWORD }}
+        run: |
+          terraform -chdir="$TF_DIR" plan -input=false -out=tfplan
+          terraform -chdir="$TF_DIR" apply -input=false tfplan
+
+      - name: Configurar kubectl
+        run: |
+          cluster_name="$(terraform -chdir="$TF_DIR" output -raw cluster_name)"
+          aws eks update-kubeconfig --region "$AWS_REGION" --name "$cluster_name"
+
+      - name: Criar secrets
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          SMTP_HOST: ${{ vars.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT }}
+          SMTP_SECURE: ${{ vars.SMTP_SECURE }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MP_ACCESS_TOKEN: ${{ secrets.MP_ACCESS_TOKEN }}
+          MP_WEBHOOK_URL: ${{ vars.MP_WEBHOOK_URL }}
+          PAYMENT_RETURN_URL: ${{ vars.PAYMENT_RETURN_URL }}
+          NEW_RELIC_LICENSE_KEY: ${{ secrets.NEW_RELIC_LICENSE_KEY }}
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+          SECRET_VARIABLES: >-
+            $DATABASE_URL $JWT_SECRET $SMTP_HOST $SMTP_PORT $SMTP_SECURE $SMTP_USER $SMTP_PASS $MP_ACCESS_TOKEN $MP_WEBHOOK_URL $PAYMENT_RETURN_URL $NEW_RELIC_LICENSE_KEY
+        run: |
+          : "${DB_PASSWORD:?defina o secret DB_PASSWORD}"
+          : "${JWT_SECRET:?defina o secret JWT_SECRET}"
+
+          db_endpoint="$(terraform -chdir="$TF_DIR" output -raw db_endpoint)"
+          db_name="$(terraform -chdir="$TF_DIR" output -raw db_name)"
+          db_user="$(terraform -chdir="$TF_DIR" output -raw db_user)"
+          encoded_user="$(jq -rn --arg value "$db_user" '$value|@uri')"
+          encoded_password="$(jq -rn --arg value "$DB_PASSWORD" '$value|@uri')"
+          echo "::add-mask::$encoded_password"
+          export DATABASE_URL="postgresql://${encoded_user}:${encoded_password}@${db_endpoint}/${db_name}?sslmode=require"
+
+          envsubst "$SECRET_VARIABLES" \
+            < oficina-soat-monolito/k8s/templates/secret.template.yaml \
+            | kubectl apply -f -
+
+          kubectl create secret docker-registry regcred \
+            --docker-server=https://index.docker.io/v1/ \
+            --docker-username="$DOCKER_USERNAME" \
+            --docker-password="$DOCKER_PASSWORD" \
+            --dry-run=client -o yaml \
+            | kubectl apply -f -
+
+      - name: Aplicar manifests e aguardar rollout
+        env:
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          IMAGE_TAG: ${{ needs.image.outputs.tag }}
+          DEPLOYMENT_VARIABLES: $IMAGE
+        run: |
+          export IMAGE="${DOCKER_USERNAME}/oficina-soat-monolito:${IMAGE_TAG}"
+          kubectl apply -f oficina-soat-monolito/k8s/configmap.yaml
+          envsubst "$DEPLOYMENT_VARIABLES" < oficina-soat-monolito/k8s/deployment.yaml | kubectl apply -f -
+          kubectl apply -f oficina-soat-monolito/k8s/service.yaml
+          kubectl apply -f oficina-soat-monolito/k8s/hpa.yaml
+          if kubectl get crd instrumentations.newrelic.com >/dev/null 2>&1; then
+            kubectl create namespace newrelic --dry-run=client -o yaml | kubectl apply -f -
+            kubectl apply -f oficina-soat-monolito/k8s/newrelic/instrumentation.yaml
+          fi
+          kubectl rollout restart deployment/oficina-soat-monolito
+          kubectl rollout status deployment/oficina-soat-monolito --timeout=10m
