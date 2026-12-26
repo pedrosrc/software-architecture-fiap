@@ -1,0 +1,245 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProposalStatus {
+  PENDING
+  ACCEPTED
+  REFUSED
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum Role {
+  ADMIN
+  CLIENT
+  MECHANIC
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum transactionType {
+  IN
+  OUT
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  password  String
+  role      Role     @default(CLIENT)
+  client    Client?
+  mechanic  Mechanic?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  status    UserStatus @default(ACTIVE)
+  refreshTokens RefreshToken[]
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+}
+
+model Client {
+  id        String   @id @default(uuid())
+  phone     String
+  address   Address  @relation(fields: [addressId], references: [id])
+  addressId String   @unique
+  document  String   @unique
+  documentType String @default("CPF")
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String   @unique
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  vehicles  Vehicle[]
+  proposals Proposal[]
+}
+
+model Mechanic {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  serviceOrders Service_Order[]
+}
+
+model Address {
+  id        String   @id @default(uuid())
+  street    String
+  number    String
+  neighborhood String
+  complement String?
+  city      String
+  state     String
+  zipCode   String
+  country   String
+  client    Client?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Vehicle {
+  id          String   @id @default(uuid())
+  make        String
+  model       String
+  year        Int
+  vin         String   @unique
+  licensePlate String  @unique
+  client      Client   @relation(fields: [clientId], references: [id])
+  clientId    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+  serviceOrders Service_Order[]
+}
+
+model Service_Order {
+  id          String   @id @default(uuid())
+  description String
+  status      Service_Order_Status_History[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+  proposal    Proposal? @relation(fields: [proposalId], references: [id])
+  proposalId  String?
+  services    Service_ServiceOrder[]
+  mechanic    Mechanic? @relation(fields: [mechanicId], references: [id])
+  mechanicId  String?
+  vehicle     Vehicle   @relation(fields: [vehicleId], references: [id])
+  vehicleId   String
+  stockReservedAt    DateTime?
+  stockReservation   StockTransaction? @relation(fields: [stockReservationId], references: [id])
+  stockReservationId String?
+  quotedAmount       Float?
+}
+
+model Service_Order_Status_History {
+  id              String    @id @default(uuid())
+  status          String    @default("RECEIVED")
+  observation     String?
+  serviceOrder    Service_Order @relation(fields: [serviceOrderId], references: [id])
+  serviceOrderId  String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime?
+}
+
+model Proposal {
+  id            String        @id @default(uuid())
+  title         String
+  description   String
+  totalAmount   Float
+  status        ProposalStatus        @default(PENDING)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  client        Client        @relation(fields: [clientId], references: [id])
+  clientId      String
+  serviceOrders Service_Order[]
+  payment       Payment?
+}
+
+model Payment {
+  id               String        @id @default(uuid())
+  proposal         Proposal      @relation(fields: [proposalId], references: [id])
+  proposalId       String        @unique
+  amount           Float
+  status           PaymentStatus @default(PENDING)
+  gatewayPaymentId String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+}
+
+model Service {
+  id            String   @id @default(uuid())
+  name          String
+  description   String
+  price         Float
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  deletedAt     DateTime?
+  serviceOrders Service_ServiceOrder[]
+  serviceResources ServiceResources[]
+}
+
+model Service_ServiceOrder {
+  serviceId      String
+  serviceOrderId String
+  service        Service      @relation(fields: [serviceId], references: [id])
+  serviceOrder   Service_Order @relation(fields: [serviceOrderId], references: [id])
+  @@id([serviceId, serviceOrderId])
+}
+
+model ServiceResources {
+  serviceId String
+  resourceId  String
+  service   Service  @relation(fields: [serviceId], references: [id])
+  resource    Resource   @relation(fields: [resourceId], references: [id])
+  quantity Int @default(1)
+  @@id([serviceId, resourceId])
+}
+
+model Resource {
+  id          String   @id @default(uuid())
+  name        String @unique
+  description String
+  price       Float
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+  ServiceResources ServiceResources[]
+  stockTransactionsItems StockTransactionItem[]
+  inventory   Inventory?
+}
+
+model Inventory {
+  id        String   @id @default(uuid())
+  resource      Resource     @relation(fields: [resourceId], references: [id])
+  resourceId    String   @unique
+  quantity  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model StockTransactionItem {
+  id        String   @id @default(uuid())
+  resource      Resource     @relation(fields: [resourceId], references: [id])
+  resourceId    String
+  quantity  Int
+  type      transactionType @default(IN)
+  transaction StockTransaction @relation(fields: [transactionId], references: [id])
+  transactionId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+}
+
+model StockTransaction {
+  id        String   @id @default(uuid())
+  items     StockTransactionItem[]
+  reservedServiceOrders Service_Order[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+}
+

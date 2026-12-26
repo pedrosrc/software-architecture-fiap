@@ -1,0 +1,45 @@
+{
+  "name": "oficina-soat-monolito",
+  "version": "1.0.0",
+  "description": "Monólito modular da oficina mecânica",
+  "private": true,
+  "license": "ISC",
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --env-file=.env --watch index.js",
+    "migrate": "prisma migrate deploy",
+    "seed": "node --env-file-if-exists=.env prisma/seed.js",
+    "test": "jest --config jest.config.mjs",
+    "test:coverage": "jest --config jest.config.mjs --coverage",
+    "test:integration": "jest --config jest.integration.config.mjs --runInBand"
+  },
+  "dependencies": {
+    "@prisma/client": "~6.19",
+    "bcryptjs": "^3.0.2",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mercadopago": "^3.7.0",
+    "newrelic": "^14.16.0",
+    "nodemailer": "^11.4.0",
+    "pino": "^10.3.1",
+    "pino-http": "^11.0.0",
+    "prisma": "~6.19",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "@babel/preset-env": "^7.28.3",
+    "babel-jest": "^29.7.0",
+    "jest": "^29.7.0",
+    "supertest": "^7.3.2"
+  },
+  "overrides": {
+    "effect": "^3.22.6",
+    "deepmerge-ts": "^8.0.3"
+  }
+}

@@ -1,0 +1,15 @@
+node_modules/
+coverage/
+prisma/generated/
+.env
+.env.*
+!.env.example
+*.tfvars
+!*.tfvars.example
+*.tfstate
+*.tfstate.*
+.terraform/
+*.local.yaml
+*.rendered.yaml
+secret.yaml
+regcred*.yaml
