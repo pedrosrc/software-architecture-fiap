@@ -104,6 +104,19 @@ describe('fluxo da ordem de serviço', () => {
     expect(await stockOf(resourceId)).toBe(2)
   })
 
+  it('informa o mecânico atribuído sem expor dados da conta', async () => {
+    const { serviceId } = await createCatalog(admin, { stock: 10 })
+    const orderId = await openOrder(admin, serviceId)
+    const user = { name: 'Marta', email: 'marta@example.com', password: 'senha-de-teste' }
+    const mechanic = await api.post('/mechanics').set(admin).send({ user }).expect(201)
+    await api.post(`/service-orders/${orderId}/setMechanic`).set(admin).send({ mechanicId: mechanic.body.id }).expect(200)
+
+    const { body } = await api.get(`/service-orders/${orderId}`).set(admin).expect(200)
+
+    expect(body.mechanic.id).toBe(mechanic.body.id)
+    expect(body.mechanic.user).toEqual({ id: expect.any(String), name: 'Marta' })
+  })
+
   it('não persiste nada quando falta estoque', async () => {
     const { resourceId, serviceId } = await createCatalog(admin, { stock: 1 })
     const orderId = await openOrder(admin, serviceId)

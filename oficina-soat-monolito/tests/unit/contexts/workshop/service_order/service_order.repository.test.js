@@ -139,7 +139,8 @@ describe('ServiceOrderRepository', () => {
       const mockOrder = {
         id: 1,
         description: 'Test order',
-        status: [{ status: 'RECEIVED' }]
+        status: [{ status: 'RECEIVED' }],
+        mechanic: { id: 'mechanic-1', user: { id: 'user-1', name: 'Marta' } },
       };
       prismaMock.service_Order.findUnique.mockResolvedValue(mockOrder);
 
@@ -152,11 +153,13 @@ describe('ServiceOrderRepository', () => {
             include: { service: { include: { serviceResources: true } } },
           },
           vehicle: true,
+          mechanic: { include: { user: { select: { id: true, name: true } } } },
           proposal: true,
           status: { orderBy: { createdAt: 'asc' } },
         },
       });
       expect(result).toBeInstanceOf(ServiceOrder);
+      expect(result.mechanic).toEqual(mockOrder.mechanic);
     });
 
     it('deve retornar null quando ordem de serviço não for encontrada', async () => {

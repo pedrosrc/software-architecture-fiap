@@ -5,6 +5,7 @@ import { ServiceOrder } from "../../domain/entities/service_order.entity.js";
 import { ProposalRepository } from '../../../../billing/proposal/infra/prisma/proposal.repository.js'
 
 const STATUS_HISTORY = { orderBy: { createdAt: 'asc' } };
+const MECHANIC_NAME = { include: { user: { select: { id: true, name: true } } } };
 export class ServiceOrderRepository {
   constructor(proposalRepo = null) {
     this.proposalRepository = proposalRepo || new ProposalRepository();
@@ -63,7 +64,7 @@ export class ServiceOrderRepository {
   async findById(id) {
     const serviceOrder = await prisma.service_Order.findUnique({
       where: { id },
-      include: { services: { include: { service: { include: { serviceResources: true } } } }, vehicle: true, proposal: true, status: STATUS_HISTORY },
+      include: { services: { include: { service: { include: { serviceResources: true } } } }, vehicle: true, mechanic: MECHANIC_NAME, proposal: true, status: STATUS_HISTORY },
     });
     return serviceOrder ? new ServiceOrder(serviceOrder) : null;
   }
