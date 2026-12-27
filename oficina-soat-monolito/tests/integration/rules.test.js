@@ -455,6 +455,17 @@ describe('usuários', () => {
     expect(JSON.stringify(responses[1].body)).not.toContain('não encontrado')
   })
 
+  it('altera o endereço completo do cliente', async () => {
+    const { client } = orderPayload([], { document: '111.444.777-35', suffix: '9' })
+    const created = await api.post('/clients').set(admin).send(client).expect(201)
+    const address = { number: '45', complement: 'Fundos', neighborhood: 'Lapa' }
+
+    await api.patch(`/clients/${created.body.id}`).set(admin).send({ address }).expect(200)
+
+    const { body } = await api.get(`/clients/${created.body.id}`).set(admin).expect(200)
+    expect(body.address).toMatchObject({ ...address, street: client.address.street })
+  })
+
   it('não deixa o CLIENT alterar o documento usado no login por CPF', async () => {
     const auth = await customerToken()
 

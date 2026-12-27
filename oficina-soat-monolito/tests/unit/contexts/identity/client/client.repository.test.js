@@ -309,6 +309,46 @@ describe('ClientRepository', () => {
       expect(result).toBeInstanceOf(Client);
     });
 
+    it.each([
+      ['grava número, complemento e bairro informados', { number: '45', complement: 'Fundos', neighborhood: 'Lapa' }, { number: '45', complement: 'Fundos', neighborhood: 'Lapa' }],
+      ['mantém número, complemento e bairro não informados', {}, { number: '10', complement: 'Casa 2', neighborhood: 'Centro' }],
+      ['remove o complemento quando ele é nulo', { complement: null }, { number: '10', complement: null, neighborhood: 'Centro' }],
+    ])('%s', async (_, address, expected) => {
+      const existingClient = {
+        id: 'client-1',
+        phone: '11999999999',
+        document: '12345678900',
+        documentType: 'CPF',
+        addressId: 'address-1',
+        address: {
+          id: 'address-1',
+          street: 'Rua Antiga',
+          number: '10',
+          complement: 'Casa 2',
+          neighborhood: 'Centro',
+          city: 'São Paulo',
+          state: 'SP',
+          zipCode: '01234000',
+          country: 'Brasil',
+        },
+      };
+      const mockTransaction = {
+        client: {
+          findUnique: jest.fn().mockResolvedValue(existingClient),
+          update: jest.fn().mockResolvedValue(existingClient),
+        },
+        address: { update: jest.fn() },
+      };
+      mockPrisma.$transaction.mockImplementation((callback) => callback(mockTransaction));
+
+      await clientRepository.update('client-1', { address });
+
+      expect(mockTransaction.address.update).toHaveBeenCalledWith({
+        where: { id: 'address-1' },
+        data: expect.objectContaining(expected),
+      });
+    });
+
     it('deve criar um novo endereço se o cliente não tiver um', async () => {
       const clientId = 'client-1';
       const updateData = {
