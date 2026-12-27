@@ -72,6 +72,9 @@ export class ClientRepository {
             where: { id: addressId },
             data: {
               street: data.address.street ?? existingClient.address.street,
+              number: data.address.number ?? existingClient.address.number,
+              complement: data.address.complement === undefined ? existingClient.address.complement : data.address.complement,
+              neighborhood: data.address.neighborhood ?? existingClient.address.neighborhood,
               city: data.address.city ?? existingClient.address.city,
               state: data.address.state ?? existingClient.address.state,
               zipCode: data.address.zipCode ?? existingClient.address.zipCode,
