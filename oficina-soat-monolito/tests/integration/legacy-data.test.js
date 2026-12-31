@@ -25,6 +25,7 @@ const migrations = readdirSync(migrationsDirectory, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)
   .sort()
+const consolidation = migrations.findIndex((name) => name.endsWith('_consolidate_billing_and_stock_reservation'))
 
 const migrate = (name) =>
   psql(process.env.DATABASE_URL, readFileSync(join(migrationsDirectory, name, 'migration.sql'), 'utf8'))
@@ -73,9 +74,9 @@ describe('migration sobre um banco anterior à consolidação', () => {
   beforeAll(async () => {
     psql(mainUrl, `DROP DATABASE IF EXISTS ${LEGACY_DATABASE} WITH (FORCE)`)
     psql(mainUrl, `CREATE DATABASE ${LEGACY_DATABASE}`)
-    migrations.slice(0, -1).forEach(migrate)
+    migrations.slice(0, consolidation).forEach(migrate)
     await seedLegacyData()
-    migrate(migrations.at(-1))
+    migrations.slice(consolidation).forEach(migrate)
     admin = await createAdmin()
   }, 180000)
 
