@@ -9,6 +9,7 @@ class ChatRequest(BaseModel):
     session_id: NonBlank
     user_id: NonBlank
     message: NonBlank
+    delegation_token: NonBlank | None = None
 
 
 class ChatResponse(BaseModel):
