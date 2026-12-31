@@ -322,6 +322,7 @@ Variável opcional vazia é tratada como ausente.
 | `/vehicles` | autenticado; `restore` só ADMIN, MECHANIC | veículos |
 | `/services` | ADMIN, MECHANIC | catálogo de serviços |
 | `/appointments` | ver [Agendamento](#agendamento) | agenda da oficina |
+| `/assistant` | ver [Assistente](#assistente) | chat do cliente com o agente |
 | `POST /service-orders`, `POST /service-orders/full` | ADMIN, MECHANIC | abertura de OS |
 | `PUT /service-orders/:id/defineStatus` | ADMIN, MECHANIC | mudança de status |
 | `GET /service-orders/client/:clientId` | ADMIN, MECHANIC, CLIENT (só o próprio) | OS de um cliente |
@@ -382,6 +383,24 @@ Regras:
 - Agendamentos de veículo ou cliente excluído deixam de aparecer e de ocupar vaga.
 
 `SCHEDULE_OPEN_HOUR`, `SCHEDULE_CLOSE_HOUR`, `SCHEDULE_SLOTS_PER_HOUR` e `SCHEDULE_HORIZON_DAYS` ajustam esses valores. Feriados não são considerados.
+
+## Assistente
+
+O cliente conversa com o agente (`../oficina-soat-ai-agent`) somente por esta API, que define quem ele é.
+
+| Rota | Acesso | Função |
+|---|---|---|
+| `POST /assistant/chat` | CLIENT | envia a mensagem; devolve a resposta e as ações a confirmar |
+| `POST /assistant/actions/:id/confirm`, `/discard` | CLIENT | executa ou descarta uma ação proposta |
+| `GET /assistant/tools/appointments` | token delegado | agendamentos do cliente, para o agente |
+| `POST /assistant/tools/appointments/:id/cancellation` | token delegado | propõe um cancelamento |
+
+- O agente recebe um token de 2 minutos que não vale nas demais rotas e não confirma ações.
+- O modelo apenas propõe alterações. A execução depende do botão do cliente, em até 10 minutos, revalida posse e regras e acontece uma única vez.
+- Toda ação proposta fica registrada em `AssistantAction`, com situação e horário da decisão. O conteúdo das mensagens não é gravado.
+- Cada cliente pode enviar 15 mensagens por minuto, de até 1000 caracteres.
+
+`AI_AGENT_URL` e `AI_AGENT_API_KEY` ligam o canal; sem elas o chat responde 503.
 
 ## Política de acesso do perfil CLIENT
 

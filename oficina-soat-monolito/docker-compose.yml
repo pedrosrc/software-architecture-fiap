@@ -50,6 +50,8 @@ services:
       SMTP_PORT: "1025"
       SMTP_SECURE: "false"
       PORTAL_URL: ${PORTAL_URL:-http://localhost:3001}
+      AI_AGENT_URL: ${AI_AGENT_URL:-}
+      AI_AGENT_API_KEY: ${AI_AGENT_API_KEY:-}
       MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:-}
       MP_WEBHOOK_URL: ${MP_WEBHOOK_URL:-}
       PAYMENT_RETURN_URL: ${PAYMENT_RETURN_URL:-}

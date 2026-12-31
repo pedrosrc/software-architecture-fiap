@@ -34,3 +34,21 @@ def test_gemini_failure_is_reported_as_service_unavailable():
     )
 
     assert response.status_code == 503
+
+
+def test_chat_forwards_the_delegated_token_to_the_agent():
+    class RecordingChat:
+        async def reply(self, *arguments):
+            self.arguments = arguments
+            return "ok"
+
+    app.state.support_chat = chat = RecordingChat()
+
+    response = client.post(
+        "/api/chat",
+        headers={"X-Internal-API-Key": "test-internal-key"},
+        json={"session_id": "s", "user_id": "u", "message": "oi", "delegation_token": "t"},
+    )
+
+    assert response.json() == {"reply": "ok"}
+    assert chat.arguments == ("u", "s", "oi", "t")

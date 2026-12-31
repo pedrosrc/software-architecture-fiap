@@ -2,6 +2,7 @@ from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 
+from app.agent.delegation import delegated_to
 from app.agent.support_agent.agent import support_agent
 
 APP_NAME = "oficina_soat_support"
@@ -13,13 +14,14 @@ class SupportChat:
         self.session_service = InMemorySessionService()
         self.runner = Runner(app_name=APP_NAME, agent=support_agent, session_service=self.session_service)
 
-    async def reply(self, user_id: str, session_id: str, message: str) -> str:
+    async def reply(self, user_id: str, session_id: str, message: str, delegation_token: str | None = None) -> str:
         await self._ensure_session(user_id, session_id)
         content = types.Content(role="user", parts=[types.Part(text=message)])
         reply = ""
-        async for event in self.runner.run_async(user_id=user_id, session_id=session_id, new_message=content):
-            if event.is_final_response() and event.content and event.content.parts:
-                reply = "".join(part.text for part in event.content.parts if part.text and not part.thought)
+        with delegated_to(delegation_token):
+            async for event in self.runner.run_async(user_id=user_id, session_id=session_id, new_message=content):
+                if event.is_final_response() and event.content and event.content.parts:
+                    reply = "".join(part.text for part in event.content.parts if part.text and not part.thought)
         return reply or FALLBACK_REPLY
 
     async def _ensure_session(self, user_id: str, session_id: str) -> None:

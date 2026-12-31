@@ -1,0 +1,99 @@
+import asyncio
+import json
+
+import httpx
+import pytest
+
+from app.agent import account_tools
+from app.agent.delegation import current_delegation_token, delegated_to
+from app.agent.support_agent.agent import support_agent
+from app.services import node_api_client
+
+APPOINTMENT = {
+    "id": "a1",
+    "when": "segunda-feira, 05/01/2027, 09:00",
+    "status": "REQUESTED",
+    "vehicle": {"make": "Fiat", "model": "Uno", "licensePlate": "ABC1D23"},
+    "services": ["Troca de óleo"],
+}
+
+
+def use_node(monkeypatch, status_code=200, body=None):
+    requests = []
+
+    def handle(request):
+        requests.append(request)
+        return httpx.Response(status_code, json=body)
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        node_api_client.httpx,
+        "AsyncClient",
+        lambda **options: real_client(transport=httpx.MockTransport(handle), **options),
+    )
+    return requests
+
+
+def run_delegated(tool, *arguments):
+    async def call():
+        with delegated_to("delegated-token"):
+            return await tool(*arguments)
+
+    return asyncio.run(call())
+
+
+def test_appointments_are_read_with_the_delegated_token(monkeypatch):
+    requests = use_node(monkeypatch, body=[APPOINTMENT])
+
+    result = run_delegated(account_tools.listar_meus_agendamentos)
+
+    assert str(requests[0].url) == "http://node.test/assistant/tools/appointments"
+    assert requests[0].headers["Authorization"] == "Bearer delegated-token"
+    assert result["agendamentos"][0]["situacao"] == "aguardando confirmação da oficina"
+    assert result["agendamentos"][0]["veiculo"] == "Fiat Uno, placa ABC1D23"
+
+
+def test_cancellation_is_only_proposed(monkeypatch):
+    requests = use_node(monkeypatch, 201, {"summary": "Cancelar o agendamento"})
+
+    result = run_delegated(account_tools.cancelar_agendamento, "../../faqs", " viagem ")
+
+    assert result == {"aguardando_confirmacao": True, "resumo": "Cancelar o agendamento"}
+    assert requests[0].url.raw_path == b"/assistant/tools/appointments/..%2F..%2Ffaqs/cancellation"
+    assert json.loads(requests[0].content) == {"reason": "viagem"}
+
+
+@pytest.mark.parametrize(
+    "status_code, body, message",
+    [
+        (404, {"error": ["Agendamento não encontrado"]}, "Agendamento não encontrado"),
+        (401, {"error": "Invalid token"}, account_tools.UNAVAILABLE),
+        (500, {"error": "Internal server error"}, account_tools.UNAVAILABLE),
+    ],
+)
+def test_refusals_are_reported_without_internal_details(monkeypatch, status_code, body, message):
+    use_node(monkeypatch, status_code, body)
+
+    assert run_delegated(account_tools.cancelar_agendamento, "a1") == {"erro": message}
+
+
+def test_account_tools_require_a_delegated_token(monkeypatch):
+    requests = use_node(monkeypatch)
+
+    result = asyncio.run(account_tools.listar_meus_agendamentos())
+
+    assert result == {"erro": account_tools.NOT_SIGNED_IN}
+    assert requests == []
+
+
+def test_token_does_not_outlive_the_turn():
+    with delegated_to("delegated-token"):
+        pass
+
+    assert current_delegation_token() is None
+
+
+def test_tools_never_take_the_client_identity_as_argument():
+    for tool in support_agent.tools:
+        arguments = tool.__code__.co_varnames[: tool.__code__.co_argcount]
+        assert not {"user_id", "client_id", "cliente_id", "token"} & set(arguments)

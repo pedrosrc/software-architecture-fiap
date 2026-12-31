@@ -2,6 +2,7 @@ from google.adk.agents import LlmAgent
 from google.adk.models import Gemini
 from google.genai import types
 
+from app.agent.account_tools import cancelar_agendamento, listar_meus_agendamentos
 from app.agent.instructions import SUPPORT_AGENT_INSTRUCTION
 from app.agent.tools import buscar_faq, registrar_duvida_pendente
 from app.core.config import GEMINI_TIMEOUT_MS, get_settings
@@ -17,7 +18,7 @@ support_agent = LlmAgent(
     generate_content_config=types.GenerateContentConfig(
         http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS),
     ),
-    tools=[buscar_faq, registrar_duvida_pendente],
+    tools=[buscar_faq, registrar_duvida_pendente, listar_meus_agendamentos, cancelar_agendamento],
 )
 
 root_agent = support_agent

@@ -19,7 +19,9 @@ def health() -> dict:
 @internal_router.post("/chat")
 async def chat(body: ChatRequest, request: Request) -> ChatResponse:
     async with asyncio.timeout(CHAT_TIMEOUT_SECONDS):
-        reply = await request.app.state.support_chat.reply(body.user_id, body.session_id, body.message)
+        reply = await request.app.state.support_chat.reply(
+            body.user_id, body.session_id, body.message, body.delegation_token
+        )
     return ChatResponse(reply=reply)
 
 

@@ -11,6 +11,7 @@ import serviceOrderRoutes from './src/contexts/workshop/service_order/presentati
 import proposalRoutes from './src/contexts/billing/proposal/presentation/routes/proposal.routes.js'
 import paymentRoutes from './src/contexts/billing/payment/presentation/routes/payment.routes.js'
 import appointmentRoutes from './src/contexts/workshop/appointment/presentation/routes/appointment.routes.js'
+import assistantRoutes from './src/contexts/assistant/presentation/routes/assistant.routes.js'
 import faqRoutes from './src/contexts/knowledge/faq/presentation/routes/faq.routes.js'
 import healthRoutes from './src/shared/http/health/health.routes.js'
 import swaggerUi from 'swagger-ui-express'
@@ -30,6 +31,7 @@ export function setupRoutes(app) {
   app.use('/proposals', proposalRoutes)
   app.use('/payments', paymentRoutes)
   app.use('/appointments', appointmentRoutes)
+  app.use('/assistant', assistantRoutes)
   app.use('/faqs', faqRoutes)
   app.use('/health', healthRoutes)
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs))
