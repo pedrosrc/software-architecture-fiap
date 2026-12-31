@@ -30,3 +30,7 @@ Todas as contas usam a senha `oficina-dev-123`. O login aceita o e-mail ou, para
 | `hugo@dev.oficina` | | conta sem cadastro de cliente |
 
 O catálogo inclui um insumo sem estoque (correia dentada) e um com estoque baixo (filtro de ar). Também há duas FAQs respondidas e uma pendente.
+
+## Agendamentos
+
+Criados a partir do próximo dia útil: um confirmado para o `DEV1A02` (Ana), um solicitado para o `DEV5E01` (Elisa) e um cancelado para o `DEV8H02` (frota).

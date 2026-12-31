@@ -137,6 +137,12 @@ export const CLIENTS = [
   },
 ]
 
+export const APPOINTMENTS = [
+  { plate: 'DEV1A02', services: ['oilChange'], status: 'CONFIRMED', daysAhead: 2, slot: 0 },
+  { plate: 'DEV5E01', services: ['brakes'], status: 'REQUESTED', daysAhead: 3, slot: 2, notes: 'Prefiro deixar o carro cedo' },
+  { plate: 'DEV8H02', services: ['alignment'], status: 'CANCELLED', daysAhead: 4, slot: 4, reason: 'Veículo em viagem' },
+]
+
 export const ACCOUNT_WITHOUT_CLIENT = { name: 'Hugo Sem Cadastro', email: 'hugo@dev.oficina' }
 
 export const FAQS = [
