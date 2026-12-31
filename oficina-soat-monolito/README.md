@@ -18,6 +18,7 @@ flowchart LR
         HTTP --> inventory
         HTTP --> workshop
         HTTP --> billing
+        HTTP --> knowledge
 
         subgraph identity
             auth[auth]
@@ -34,6 +35,9 @@ flowchart LR
             services[services]
             so[service_order]
         end
+        subgraph knowledge
+            faq[faq]
+        end
         subgraph billing
             proposal[proposal]
             payment[payment]
@@ -48,7 +52,7 @@ flowchart LR
         bus -.-> mail[notification]
     end
 
-    identity & inventory & workshop & billing --> DB[(PostgreSQL)]
+    identity & inventory & workshop & billing & knowledge --> DB[(PostgreSQL)]
     payment --> MP
     mail --> SMTP([SMTP])
     payment --> SMTP
@@ -61,7 +65,7 @@ app.js          monta o Express (testável)
 bootstrap.js    liga os listeners de e-mail e de pagamento
 index.js        valida o ambiente, abre a porta e encerra de forma graciosa
 routes.js       rotas HTTP
-src/contexts    identity, inventory, workshop, billing
+src/contexts    identity, inventory, workshop, billing, knowledge
 src/shared      auth, database, domain, errors, events, http, notification, observability
 prisma          schema, migrations e seed
 tests           unit e integration
@@ -134,6 +138,12 @@ Orçamento:
 - Com alguma OS já finalizada, o orçamento ainda pode ser aceito, mas não recusado (400). O aceite não altera o status das finalizadas; depois dele, a entrega é liberada e o link de pagamento é enviado com `POST /payments/proposals/:proposalId/link`, sem disparo automático.
 - Uma OS excluída não é restaurada se o orçamento dela estiver `ACCEPTED` ou `REFUSED` (400), para não mudar um valor já decidido.
 - O link de pagamento só é enviado para orçamento `ACCEPTED`, ainda não pago, com valor maior que zero e com todas as OS não canceladas em `FINISHED` ou `DELIVERED`.
+
+FAQ:
+
+- `status` é derivado de `answer` e não pode ser enviado (400). Resposta preenchida grava `ANSWERED`; ausente, `null` ou só com espaços grava `answer` nula e `PENDING`.
+- No `PATCH`, omitir `answer` mantém a resposta e o status; enviá-la vazia devolve a pergunta à fila `PENDING`.
+- `GET /faqs?status=PENDING|ANSWERED` filtra a lista, ordenada da mais antiga para a mais nova.
 
 Entrada de dados:
 
@@ -309,6 +319,7 @@ Variável opcional vazia é tratada como ausente.
 | `GET /service-orders/details/average_execution` | ADMIN | tempo médio de execução |
 | `/proposals`, `PATCH /proposals/:id/updateStatus` | ADMIN, MECHANIC | orçamentos e decisão |
 | `GET /proposals/:id` | ADMIN, MECHANIC, CLIENT (só o próprio) | consulta de um orçamento |
+| `/faqs` | ADMIN | base de conhecimento do assistente de IA |
 | `POST /payments/callback` | público | webhook do Mercado Pago |
 | `GET /payments` | ADMIN | pagamentos |
 | `POST /payments/proposals/:proposalId/link` | ADMIN, MECHANIC | reenvio do link |

@@ -20,6 +20,11 @@ enum PaymentStatus {
   REJECTED
 }
 
+enum FaqStatus {
+  PENDING
+  ANSWERED
+}
+
 enum Role {
   ADMIN
   CLIENT
@@ -243,3 +248,11 @@ model StockTransaction {
   deletedAt DateTime?
 }
 
+model Faq {
+  id        String    @id @default(uuid())
+  question  String
+  answer    String?
+  status    FaqStatus @default(PENDING)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
