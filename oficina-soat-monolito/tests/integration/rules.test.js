@@ -409,8 +409,8 @@ describe('usuários', () => {
   })
 
   it('usa a mesma mensagem para e-mail ou senha errados', async () => {
-    const wrongEmail = await api.post('/auth/login').send({ email: 'x@example.com', password: 'qualquer' }).expect(400)
-    const wrongPassword = await api.post('/auth/login').send({ email: 'admin@example.com', password: 'qualquer' }).expect(400)
+    const wrongEmail = await api.post('/auth/login').send({ email: 'x@example.com', password: 'qualquer' }).expect(401)
+    const wrongPassword = await api.post('/auth/login').send({ email: 'admin@example.com', password: 'qualquer' }).expect(401)
 
     expect(wrongEmail.body).toEqual(wrongPassword.body)
   })

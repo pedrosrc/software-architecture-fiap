@@ -245,53 +245,6 @@ describe('UserRepository', () => {
     });
   });
 
-  describe('findByEmailAndPassword', () => {
-    it('deve retornar User quando email e senha são válidos', async () => {
-      const email = 'test@example.com';
-      const password = 'password';
-      const hashedPassword = 'hashedpassword';
-      const mockUser = { id: '1', email, password: hashedPassword };
-
-      jest.spyOn(userRepository, 'findByEmail').mockResolvedValue(mockUser);
-      bcrypt.compare.mockResolvedValue(true);
-
-      const result = await userRepository.findByEmailAndPassword(email, password);
-
-      expect(userRepository.findByEmail).toHaveBeenCalledWith(email);
-      expect(bcrypt.compare).toHaveBeenCalledWith(password, hashedPassword);
-      expect(result).toEqual(mockUser);
-    });
-
-    it('deve retornar null quando usuário não é encontrado', async () => {
-      const email = 'test@example.com';
-      const password = 'password';
-
-      jest.spyOn(userRepository, 'findByEmail').mockResolvedValue(null);
-
-      const result = await userRepository.findByEmailAndPassword(email, password);
-
-      expect(userRepository.findByEmail).toHaveBeenCalledWith(email);
-      expect(bcrypt.compare).not.toHaveBeenCalled();
-      expect(result).toBeNull();
-    });
-
-    it('deve retornar null quando senha não confere', async () => {
-      const email = 'test@example.com';
-      const password = 'password';
-      const hashedPassword = 'hashedpassword';
-      const mockUser = { id: '1', email, password: hashedPassword };
-
-      jest.spyOn(userRepository, 'findByEmail').mockResolvedValue(mockUser);
-      bcrypt.compare.mockResolvedValue(false);
-
-      const result = await userRepository.findByEmailAndPassword(email, password);
-
-      expect(userRepository.findByEmail).toHaveBeenCalledWith(email);
-      expect(bcrypt.compare).toHaveBeenCalledWith(password, hashedPassword);
-      expect(result).toBeNull();
-    });
-  });
-
   describe('restore', () => {
     it('deve restaurar usuário para ACTIVE', async () => {
       const userId = '1';

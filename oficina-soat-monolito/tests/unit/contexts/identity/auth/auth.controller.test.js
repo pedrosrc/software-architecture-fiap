@@ -13,6 +13,7 @@ describe('AuthController', () => {
     };
     mockRes = {
       status: jest.fn().mockReturnThis(),
+      set: jest.fn(),
       json: jest.fn()
     };
     AuthService.mockClear();
@@ -71,6 +72,17 @@ describe('AuthController', () => {
 
       expect(mockRes.status).toHaveBeenCalledWith(500);
       expect(mockRes.json).toHaveBeenCalledWith({ error: "Internal server error" });
+    });
+  });
+
+  describe('login bloqueado', () => {
+    it('informa em Retry-After quando tentar de novo', async () => {
+      AuthService.prototype.authenticateUser.mockResolvedValue({ status: 429, error: 'Aguarde', retryAfter: 120 });
+
+      await AuthController.login(mockReq, mockRes);
+
+      expect(mockRes.set).toHaveBeenCalledWith('Retry-After', '120');
+      expect(mockRes.status).toHaveBeenCalledWith(429);
     });
   });
 
