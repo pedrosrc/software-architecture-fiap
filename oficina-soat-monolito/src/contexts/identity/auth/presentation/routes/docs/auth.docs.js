@@ -54,9 +54,13 @@
  *           schema:
  *             type: object
  *             properties:
+ *               identifier:
+ *                 type: string
+ *                 description: CPF (with or without punctuation) or e-mail.
  *               email:
  *                 type: string
- *                 format: email
+ *                 deprecated: true
+ *                 description: Former name of identifier.
  *               password:
  *                 type: string
  *     responses:
@@ -65,7 +69,11 @@
  *       400:
  *         description: Invalid data - Bad Request.
  *       401:
- *         description: Invalid email or password.
+ *         description: Invalid credentials.
+ *       403:
+ *         description: Inactive user.
+ *       429:
+ *         description: Too many attempts; see the Retry-After header.
  *       500:
  *         description: Internal server error.
 */

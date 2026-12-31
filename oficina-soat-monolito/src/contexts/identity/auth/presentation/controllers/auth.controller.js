@@ -4,13 +4,19 @@ import { UserRepository } from "../../infra/prisma/user.repository.js";
 import { RefreshTokenRepository } from "../../infra/prisma/refresh-token.repository.js";
 import { CpfAuthService } from "../../application/cpf-auth.service.js";
 import { pick } from "../../../../../shared/domain/pick.js";
+import { LoginThrottleRepository } from "../../infra/prisma/login-throttle.repository.js";
 import { ClientRepository } from "../../../client/infra/prisma/client.repository.js";
 
 const userRepository = new UserRepository();
 const refreshTokenRepository = new RefreshTokenRepository();
 const clientRepository = new ClientRepository();
 const cpfAuthService = new CpfAuthService(clientRepository);
-const authServiceInstance = new AuthService(userRepository, refreshTokenRepository, clientRepository);
+const authServiceInstance = new AuthService(
+  userRepository,
+  refreshTokenRepository,
+  clientRepository,
+  new LoginThrottleRepository()
+);
 
 export class AuthController {
   static async login(req, res) {
@@ -18,6 +24,7 @@ export class AuthController {
       const result = await authServiceInstance.authenticateUser(req.body);
   
       if (result.status != 200) {
+        if (result.retryAfter) res.set("Retry-After", String(result.retryAfter));
         return res.status(result.status).json({ error: result.error });
       }
   

@@ -67,14 +67,6 @@ export class UserRepository {
     return storedToken ? new User(storedToken.user) : null;
   }
 
-  async findByEmailAndPassword(email, password) {
-    const user = await this.findByEmail(email);
-    if (user && await bcrypt.compare(password, user.password)) {
-      return user;
-    }
-    return null;
-  }
-
   async restore(id) {
     return await prisma.user.update({
       where: { id },

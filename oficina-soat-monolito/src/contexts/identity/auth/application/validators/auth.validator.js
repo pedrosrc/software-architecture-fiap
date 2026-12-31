@@ -1,4 +1,5 @@
-import bcrypt from "bcryptjs";
+import { LoginIdentifier } from "../../domain/value-objects/login-identifier.vo.js";
+import { INVALID_IDENTIFIER_MESSAGE } from "../../domain/constants/login.constants.js";
 
 export class AuthValidator {
   constructor(repository, data){
@@ -8,17 +9,12 @@ export class AuthValidator {
   }
 
   async validate() {
-    const { email, password } = this.data || {};
+    const { identifier, email, password } = this.data;
+    const login = identifier ?? email;
 
-    if (!email) this.errors.push("E-mail é obrigatório");
-    if (!password) this.errors.push("Senha é obrigatório");
-
-    if (email && password){
-      const user = await this.repository.findByEmail(email);
-      const validPassword = Boolean(user) && await bcrypt.compare(password, user.password);
-      if (!validPassword) this.errors.push("E-mail ou senha inválidos");
-      else if (user.status === "INACTIVE") this.errors.push("Usuário inativo");
-    }
+    if (!login) this.errors.push("CPF ou e-mail é obrigatório");
+    else if (!LoginIdentifier.parse(login)) this.errors.push(INVALID_IDENTIFIER_MESSAGE);
+    if (!password) this.errors.push("Senha é obrigatória");
 
     return this.errors;
   }

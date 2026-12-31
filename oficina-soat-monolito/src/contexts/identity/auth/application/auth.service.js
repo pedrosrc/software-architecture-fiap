@@ -1,12 +1,24 @@
+import bcrypt from "bcryptjs";
 import logger from '../../../../shared/observability/logger.js'
 import { UserValidator } from "./validators/user.validator.js";
 import { AuthValidator } from "./validators/auth.validator.js";
+import { LoginIdentifier } from "../domain/value-objects/login-identifier.vo.js";
+import {
+  INACTIVE_USER_MESSAGE,
+  INVALID_CREDENTIALS_MESSAGES,
+  LOGIN_WINDOW_MS,
+  MAX_LOGIN_ATTEMPTS,
+  TOO_MANY_ATTEMPTS_MESSAGE,
+} from "../domain/constants/login.constants.js";
+
+const UNKNOWN_ACCOUNT_HASH = bcrypt.hashSync("conta-inexistente", 10);
 
 export class AuthService {
-  constructor(userRepository, refreshTokenRepository, clientRepository) {
+  constructor(userRepository, refreshTokenRepository, clientRepository, loginThrottleRepository) {
     this.userRepository = userRepository;
     this.refreshTokenRepository = refreshTokenRepository;
     this.clientRepository = clientRepository
+    this.loginThrottleRepository = loginThrottleRepository
   }
 
   async authenticateUser(dataForm) {
@@ -17,9 +29,21 @@ export class AuthService {
         return { status: 400, error: errors };
       }
 
-      const user = await this.userRepository.findByEmailAndPassword(dataForm.email, dataForm.password);
-      if (!user) {
-        return { status: 401, error: "Invalid email or password" };
+      const identifier = LoginIdentifier.parse(dataForm.identifier ?? dataForm.email);
+      const retryAfter = await this.secondsUntilAllowed(identifier);
+      if (retryAfter > 0) {
+        return { status: 429, error: TOO_MANY_ATTEMPTS_MESSAGE, retryAfter };
+      }
+
+      const { user, clientRemoved } = await this.findAccount(identifier);
+      const passwordMatches = await bcrypt.compare(dataForm.password, user?.password ?? UNKNOWN_ACCOUNT_HASH);
+      if (!user || !passwordMatches) {
+        return { status: 401, error: INVALID_CREDENTIALS_MESSAGES[identifier.type] };
+      }
+
+      await this.loginThrottleRepository.clear(identifier.throttleSubject, LOGIN_WINDOW_MS);
+      if (user.status === "INACTIVE" || clientRemoved) {
+        return { status: 403, error: INACTIVE_USER_MESSAGE };
       }
       
       const tokenData = await this.refreshTokenRepository.getLastRefreshTokenByUserId(user.id);
@@ -30,6 +54,25 @@ export class AuthService {
       logger.error(error)
       return { status: 500, error: "Internal server error" };
     }
+  }
+
+  async secondsUntilAllowed(identifier) {
+    const { attempts, windowStartedAt } = await this.loginThrottleRepository.registerAttempt(
+      identifier.throttleSubject,
+      LOGIN_WINDOW_MS
+    );
+    if (attempts <= MAX_LOGIN_ATTEMPTS) return 0;
+    return Math.max(1, Math.ceil((windowStartedAt.getTime() + LOGIN_WINDOW_MS - Date.now()) / 1000));
+  }
+
+  async findAccount(identifier) {
+    if (!identifier.isCpf) {
+      return { user: await this.userRepository.findByEmail(identifier.value), clientRemoved: false };
+    }
+
+    const client = await this.clientRepository.findByDocument(identifier.value);
+    if (client?.documentType !== "CPF") return { user: null, clientRemoved: false };
+    return { user: client.user, clientRemoved: Boolean(client.deletedAt) };
   }
 
   async registerUser(dataForm) {
