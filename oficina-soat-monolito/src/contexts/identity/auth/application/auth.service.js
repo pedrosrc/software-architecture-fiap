@@ -83,18 +83,13 @@ export class AuthService {
         return { status: 400, error: errors };
       }
 
-      const wantsClientProfile = [document, phone, address].some((value) => value !== undefined);
-      if (wantsClientProfile) {
-        const profileValidator = new ClientProfileValidator(this.clientRepository);
-        const profileErrors = await profileValidator.validate({ document, phone, address });
-        if (profileErrors.length > 0) {
-          return { status: 400, error: profileErrors };
-        }
+      const profileValidator = new ClientProfileValidator(this.clientRepository);
+      const profileErrors = await profileValidator.validate({ document, phone, address });
+      if (profileErrors.length > 0) {
+        return { status: 400, error: profileErrors };
       }
 
-      const user = wantsClientProfile
-        ? await this.createClientAccount(userData, { document, phone, address })
-        : await this.userRepository.create(userData);
+      const user = await this.createClientAccount(userData, { document, phone, address });
       const { token, refreshToken } = await this.refreshTokenRepository.regenerateRefreshToken({ user });
 
       return { status: 201, data: { token, refreshToken, user } };
