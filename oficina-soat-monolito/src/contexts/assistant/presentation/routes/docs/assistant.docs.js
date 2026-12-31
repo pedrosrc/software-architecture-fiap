@@ -1,0 +1,121 @@
+/**
+ * @swagger
+ * tags:
+ *   - name: Assistant
+ *     description: Client chat with the AI agent. Routes under /assistant/tools accept only the delegated token.
+ */
+
+/**
+ * @swagger
+ * /assistant/chat:
+ *   post:
+ *     summary: Send a message to the assistant
+ *     tags: [Assistant]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [message]
+ *             properties:
+ *               message:
+ *                 type: string
+ *               conversationId:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Reply and actions awaiting confirmation.
+ *       429:
+ *         description: Too many messages.
+ *       503:
+ *         description: Agent unavailable.
+ */
+
+/**
+ * @swagger
+ * /assistant/actions/{id}/confirm:
+ *   post:
+ *     summary: Confirm a proposed action
+ *     tags: [Assistant]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Executed. Repeating is harmless.
+ *       404:
+ *         description: Not found.
+ *       409:
+ *         description: No longer possible.
+ *       410:
+ *         description: Expired.
+ */
+
+/**
+ * @swagger
+ * /assistant/actions/{id}/discard:
+ *   post:
+ *     summary: Discard a proposed action
+ *     tags: [Assistant]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Discarded.
+ *       404:
+ *         description: Not found.
+ *       409:
+ *         description: Already decided.
+ */
+
+/**
+ * @swagger
+ * /assistant/tools/appointments:
+ *   get:
+ *     summary: Appointments of the delegating client
+ *     tags: [Assistant]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Appointments.
+ *       401:
+ *         description: Not a delegated token.
+ */
+
+/**
+ * @swagger
+ * /assistant/tools/appointments/{id}/cancellation:
+ *   post:
+ *     summary: Propose a cancellation, without executing it
+ *     tags: [Assistant]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       201:
+ *         description: Action awaiting confirmation.
+ *       404:
+ *         description: Not found.
+ *       409:
+ *         description: Not cancellable.
+ */

@@ -310,3 +310,26 @@ model Appointment_Service {
 
   @@id([appointmentId, serviceId])
 }
+
+enum AssistantActionStatus {
+  PENDING
+  EXECUTED
+  FAILED
+  DISCARDED
+}
+
+model AssistantAction {
+  id             String                @id @default(uuid())
+  userId         String
+  conversationId String
+  type           String
+  params         Json
+  summary        String
+  status         AssistantActionStatus @default(PENDING)
+  failure        String?
+  expiresAt      DateTime
+  createdAt      DateTime              @default(now())
+  decidedAt      DateTime?
+
+  @@index([userId, conversationId, status])
+}

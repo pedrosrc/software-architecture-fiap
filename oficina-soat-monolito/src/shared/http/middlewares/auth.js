@@ -7,7 +7,7 @@ const userRepository = new UserRepository()
 const issuedBeforePasswordChange = ({ iat }, { passwordChangedAt }) =>
   Boolean(passwordChangedAt) && iat < Math.floor(passwordChangedAt.getTime() / 1000)
 
-export async function authMiddleware(req, res, next) {
+const authenticate = (tokenType) => async (req, res, next) => {
   const authHeader = req.headers.authorization
   if (!authHeader?.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Token missing or invalid' })
@@ -17,7 +17,7 @@ export async function authMiddleware(req, res, next) {
 
   try {
     const decoded = verifyToken(token)
-    if (decoded.type !== 'access') {
+    if (decoded.type !== tokenType) {
       return res.status(401).json({ error: 'Invalid token' })
     }
     const user = await userRepository.findById(decoded.id)
@@ -28,12 +28,16 @@ export async function authMiddleware(req, res, next) {
       return res.status(401).json({ error: 'Invalid token' })
     }
     req.user = user
+    req.token = decoded
     next()
   } catch (error) {
     logger.warn({ err: error }, 'Falha de autenticação')
     return res.status(401).json({ error: 'Invalid token' })
   }
 }
+
+export const authMiddleware = authenticate('access')
+export const delegatedAssistantAuth = authenticate('assistant')
 
 export const requireRole = (roles) => {
   return (req, res, next) => {

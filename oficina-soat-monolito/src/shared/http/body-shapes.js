@@ -71,6 +71,7 @@ export const shapes = {
   },
   appointment: { vehicleId: 'string', serviceIds: ['string'], scheduledAt: 'string', notes: nullable('string') },
   appointmentCancellation: { reason: nullable('string') },
+  assistantMessage: { message: 'string', conversationId: nullable('string') },
   appointmentCheckIn: { mechanicId: nullable('string'), description: nullable('string') },
   mechanicAssignment: { mechanicId: 'string' },
   statusChange: { status: 'string' },
