@@ -47,7 +47,7 @@ export class AuthController {
 
   static async register(req, res) {
     try {
-      const result = await authServiceInstance.registerUser(pick(req.body, ['email', 'name', 'password', 'role']));
+      const result = await authServiceInstance.registerUser(pick(req.body, ['email', 'name', 'password', 'role', 'phone', 'document', 'address']));
   
       if (result.status != 201) {
         return res.status(result.status).json({ error: result.error });

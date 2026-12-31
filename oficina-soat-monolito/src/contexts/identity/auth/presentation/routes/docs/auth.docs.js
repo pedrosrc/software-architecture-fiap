@@ -28,6 +28,13 @@
  *               role:
  *                 type: string
  *                 enum: [CLIENT]
+ *               document:
+ *                 type: string
+ *                 description: CPF. Sent with phone to also create the client profile.
+ *               phone:
+ *                 type: string
+ *               address:
+ *                 type: object
  *     responses:
  *       201:
  *         description: User registered successfully.
@@ -126,4 +133,81 @@
  *         description: CPF inválido ou cliente não encontrado.
  *       403:
  *         description: Cliente inativo.
+ */
+
+/**
+ * @swagger
+ * /auth/password/forgot:
+ *   post:
+ *     summary: Request a password reset link
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               identifier:
+ *                 type: string
+ *                 description: CPF or e-mail.
+ *     responses:
+ *       202:
+ *         description: Same answer whether or not the account exists.
+ *       400:
+ *         description: Invalid identifier.
+ *       429:
+ *         description: Too many requests.
+ */
+
+/**
+ * @swagger
+ * /auth/password/reset:
+ *   post:
+ *     summary: Set a new password with a reset token
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               token:
+ *                 type: string
+ *               password:
+ *                 type: string
+ *     responses:
+ *       204:
+ *         description: Password changed.
+ *       400:
+ *         description: Invalid or expired link, or invalid password.
+ */
+
+/**
+ * @swagger
+ * /auth/password/change:
+ *   post:
+ *     summary: Change the password of the authenticated user
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               currentPassword:
+ *                 type: string
+ *               newPassword:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: New access and refresh tokens.
+ *       400:
+ *         description: Wrong current password or invalid new password.
+ *       429:
+ *         description: Too many attempts.
  */

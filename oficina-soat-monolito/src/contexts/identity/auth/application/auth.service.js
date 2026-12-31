@@ -11,6 +11,12 @@ import {
   TOO_MANY_ATTEMPTS_MESSAGE,
 } from "../domain/constants/login.constants.js";
 
+import { findAccount } from "./find-account.js";
+import { secondsUntilAllowed } from "../domain/seconds-until-allowed.js";
+import { DOCUMENT_IN_USE_MESSAGE } from "../../client/domain/constants/client.constants.js";
+import { ClientProfileValidator } from "../../client/application/validators/client-profile.validator.js";
+import { runInTransaction } from "../../../../shared/database/transaction.js";
+
 const UNKNOWN_ACCOUNT_HASH = bcrypt.hashSync("conta-inexistente", 10);
 
 export class AuthService {
@@ -30,12 +36,18 @@ export class AuthService {
       }
 
       const identifier = LoginIdentifier.parse(dataForm.identifier ?? dataForm.email);
-      const retryAfter = await this.secondsUntilAllowed(identifier);
+      const retryAfter = await secondsUntilAllowed(this.loginThrottleRepository, identifier.throttleSubject, {
+        limit: MAX_LOGIN_ATTEMPTS,
+        windowMs: LOGIN_WINDOW_MS,
+      });
       if (retryAfter > 0) {
         return { status: 429, error: TOO_MANY_ATTEMPTS_MESSAGE, retryAfter };
       }
 
-      const { user, clientRemoved } = await this.findAccount(identifier);
+      const { user, clientRemoved } = await findAccount(identifier, {
+        userRepository: this.userRepository,
+        clientRepository: this.clientRepository,
+      });
       const passwordMatches = await bcrypt.compare(dataForm.password, user?.password ?? UNKNOWN_ACCOUNT_HASH);
       if (!user || !passwordMatches) {
         return { status: 401, error: INVALID_CREDENTIALS_MESSAGES[identifier.type] };
@@ -56,25 +68,6 @@ export class AuthService {
     }
   }
 
-  async secondsUntilAllowed(identifier) {
-    const { attempts, windowStartedAt } = await this.loginThrottleRepository.registerAttempt(
-      identifier.throttleSubject,
-      LOGIN_WINDOW_MS
-    );
-    if (attempts <= MAX_LOGIN_ATTEMPTS) return 0;
-    return Math.max(1, Math.ceil((windowStartedAt.getTime() + LOGIN_WINDOW_MS - Date.now()) / 1000));
-  }
-
-  async findAccount(identifier) {
-    if (!identifier.isCpf) {
-      return { user: await this.userRepository.findByEmail(identifier.value), clientRemoved: false };
-    }
-
-    const client = await this.clientRepository.findByDocument(identifier.value);
-    if (client?.documentType !== "CPF") return { user: null, clientRemoved: false };
-    return { user: client.user, clientRemoved: Boolean(client.deletedAt) };
-  }
-
   async registerUser(dataForm) {
     try{
       if (dataForm?.role && String(dataForm.role).toUpperCase() !== 'CLIENT') {
@@ -83,24 +76,47 @@ export class AuthService {
 
       if (dataForm?.role && dataForm.role !== 'CLIENT') dataForm = { ...dataForm, role: 'CLIENT' };
 
-      const userValidator = new UserValidator(this.userRepository, dataForm);
+      const { document, phone, address, ...userData } = dataForm ?? {};
+      const userValidator = new UserValidator(this.userRepository, userData);
       const errors = await userValidator.validateCreate();
       if (errors?.length > 0) {
         return { status: 400, error: errors };
       }
 
-      const user = await this.userRepository.create(dataForm);
+      const wantsClientProfile = [document, phone, address].some((value) => value !== undefined);
+      if (wantsClientProfile) {
+        const profileValidator = new ClientProfileValidator(this.clientRepository);
+        const profileErrors = await profileValidator.validate({ document, phone, address });
+        if (profileErrors.length > 0) {
+          return { status: 400, error: profileErrors };
+        }
+      }
+
+      const user = wantsClientProfile
+        ? await this.createClientAccount(userData, { document, phone, address })
+        : await this.userRepository.create(userData);
       const { token, refreshToken } = await this.refreshTokenRepository.regenerateRefreshToken({ user });
 
       return { status: 201, data: { token, refreshToken, user } };
     } catch (error) {
-      if (error?.code === 'P2002') return { status: 400, error: ['E-mail já está em uso'] };
+      if (error?.code === 'P2002') {
+        const duplicatedDocument = String(error.meta?.target).includes('document');
+        return { status: 400, error: [duplicatedDocument ? DOCUMENT_IN_USE_MESSAGE : 'E-mail já está em uso'] };
+      }
       if (error?.message){
         return { status: error.message.status, error: error.message.error };
       } 
       logger.error(error)
       return { status: 500, error: "Internal server error" };
     }
+  }
+
+  async createClientAccount(userData, profile) {
+    return runInTransaction(async () => {
+      const user = await this.userRepository.create(userData);
+      await this.clientRepository.createForUser(user.id, profile);
+      return user;
+    });
   }
 
   async refreshToken(dataForm) {

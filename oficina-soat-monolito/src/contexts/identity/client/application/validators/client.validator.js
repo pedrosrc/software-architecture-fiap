@@ -1,5 +1,7 @@
 import { CPF } from '../../domain/value-objects/cpf.vo.js';
 import { CNPJ } from '../../domain/value-objects/cnpj.vo.js';
+import { isCompleteAddress } from '../../domain/is-complete-address.js';
+import { INCOMPLETE_ADDRESS_MESSAGE } from '../../domain/constants/client.constants.js';
 import { UserValidator } from '../../../auth/application/validators/user.validator.js';
 
 export class ClientValidator{
@@ -82,7 +84,9 @@ export class ClientValidator{
       if (!existingUser) this.errors.push("Usuário não encontrado");
     }
 
-    const { document, documentType } = this.data;
+    const { document, documentType, address } = this.data;
+
+    if (address && !client.addressId && !isCompleteAddress(address)) this.errors.push(INCOMPLETE_ADDRESS_MESSAGE);
 
     if (document && documentType) {
       const clientWithSameDocument = await this.clientRepository.findByDocumentAndType(document, documentType);

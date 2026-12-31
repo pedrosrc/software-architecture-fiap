@@ -7,6 +7,8 @@ import { shapes } from '../../../../../shared/http/body-shapes.js';
 const router = Router();
 
 router.get('/', authMiddleware, requireRole(['ADMIN']), (req, res) => ClientController.list(req, res));
+router.get('/me', authMiddleware, requireRole(['CLIENT']), (req, res) => ClientController.getOwn(req, res));
+router.post('/me', authMiddleware, requireRole(['CLIENT']), validateBody(shapes.ownClient), (req, res) => ClientController.createOwn(req, res));
 router.get('/:id', authMiddleware, requireRole(['ADMIN', 'CLIENT']), (req, res) => ClientController.get(req, res));
 router.post('/', authMiddleware, requireRole(['ADMIN']), validateBody(shapes.client), (req, res) => ClientController.create(req, res));
 router.patch('/:id/restore', authMiddleware, requireRole(['ADMIN']), (req, res) => ClientController.restore(req, res));

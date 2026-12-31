@@ -221,3 +221,41 @@
  *       404:
  *         description: Not found, or owned by another client
  */
+
+/**
+ * @swagger
+ * /clients/me:
+ *   get:
+ *     summary: Get the client profile of the authenticated user
+ *     tags: [Clients]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Client profile.
+ *       404:
+ *         description: The user has no client profile.
+ *   post:
+ *     summary: Create the client profile of the authenticated user
+ *     tags: [Clients]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               document:
+ *                 type: string
+ *               phone:
+ *                 type: string
+ *               address:
+ *                 type: object
+ *     responses:
+ *       201:
+ *         description: Profile created.
+ *       400:
+ *         description: Invalid data or profile already exists.
+ */

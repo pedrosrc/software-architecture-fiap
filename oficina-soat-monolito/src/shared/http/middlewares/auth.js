@@ -4,6 +4,9 @@ import { UserRepository } from '../../../contexts/identity/auth/infra/prisma/use
 
 const userRepository = new UserRepository()
 
+const issuedBeforePasswordChange = ({ iat }, { passwordChangedAt }) =>
+  Boolean(passwordChangedAt) && iat < Math.floor(passwordChangedAt.getTime() / 1000)
+
 export async function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization
   if (!authHeader?.startsWith('Bearer ')) {
@@ -20,6 +23,9 @@ export async function authMiddleware(req, res, next) {
     const user = await userRepository.findById(decoded.id)
     if (!user || user.status === 'INACTIVE') {
       return res.status(401).json({ error: 'Invalid user' })
+    }
+    if (issuedBeforePasswordChange(decoded, user)) {
+      return res.status(401).json({ error: 'Invalid token' })
     }
     req.user = user
     next()

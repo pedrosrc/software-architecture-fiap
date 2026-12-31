@@ -57,6 +57,25 @@ export class ClientRepository {
     return new Client(result);
   }
 
+  async createForUser(userId, { phone, document, address }) {
+    const client = await prisma.client.create({
+      data: {
+        phone: onlyDigits(phone),
+        document: onlyDigits(document),
+        documentType: 'CPF',
+        user: { connect: { id: userId } },
+        ...(address && { address: { create: address } }),
+      },
+      include: { address: true, user: true },
+    });
+    return new Client(client);
+  }
+
+  async findByUserId(userId) {
+    const client = await prisma.client.findUnique({ where: { userId }, include: { address: true, user: true } });
+    return client ? new Client(client) : null;
+  }
+
   async update(clientId, data) {
     return await prisma.$transaction(async (transaction) => {
       const existingClient = await transaction.client.findUnique({

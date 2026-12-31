@@ -23,6 +23,29 @@ export class ClientController {
     }
   }
 
+  static async getOwn(req, res) {
+    try {
+      const { errors, client } = await clientService.getOwn(req.user.id);
+      if (errors) return res.status(404).json({ error: errors });
+      return res.status(200).json(client);
+    } catch (error) {
+      logger.error(error)
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  }
+
+  static async createOwn(req, res) {
+    try {
+      const { errors, client } = await clientService.createOwn(req.user.id, req.body);
+      if (errors) return res.status(400).json({ error: errors });
+      return res.status(201).json(client);
+    } catch (error) {
+      rethrowConflict(error)
+      logger.error(error)
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  }
+
   static async list(req, res) {
     try {
       const { clients } = await clientService.list();
