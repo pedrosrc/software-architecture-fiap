@@ -207,7 +207,7 @@ Para resolver um e-mail, decida com a pessoa qual conta fica e troque o e-mail d
 | Order Service | `contexts/workshop`, `contexts/inventory` e as correções de validação de veículo e de OS |
 | Identity Auth | `contexts/identity` (`auth`, `client`, `mechanic`) e as correções do value object de CNPJ |
 | Billing Service | `contexts/billing` (`proposal`, `payment`, gateway Mercado Pago) |
-| Lambda de autenticação | `POST /auth/cpf` |
+| Lambda de autenticação | `POST /auth/login`, com CPF e senha |
 | Saga de aprovação e estoque | transações de banco |
 | Consumidor de OS finalizada | listener em processo `Order:Closed` |
 
@@ -317,7 +317,6 @@ Variável opcional vazia é tratada como ausente.
 | `POST /auth/password/forgot`, `/auth/password/reset` | público | recuperação de acesso |
 | `POST /auth/password/change` | autenticado | troca de senha |
 | `GET`, `POST /clients/me` | CLIENT | consulta e criação do próprio cadastro |
-| `POST /auth/cpf` | público | token de 1 hora para cliente, por CPF |
 | `/users`, `/clients`, `/mechanics` | ver Swagger | cadastro |
 | `/resources`, `/stock-transactions`, `/inventory` | ADMIN, MECHANIC | insumos e estoque |
 | `/vehicles` | autenticado; `restore` só ADMIN, MECHANIC | veículos |
@@ -351,7 +350,7 @@ A contagem fica no banco, vale para todas as réplicas e é zerada por um acesso
 
 ## Cadastro e senha
 
-`POST /auth/register` recebe `name`, `email`, `password` e `role` (somente `CLIENT`). Com `document` (CPF), `phone` e, opcionalmente, `address`, cria também o cadastro de cliente na mesma transação. Sem esses campos cria só o usuário, que completa o cadastro depois em `POST /clients/me`. Um CPF já cadastrado nunca é vinculado a outra conta: quem foi cadastrado pela oficina define a própria senha pela recuperação de acesso.
+`POST /auth/register` recebe `name`, `email`, `password`, `role` (somente `CLIENT`), `document` (CPF), `phone` e, opcionalmente, `address`, e cria o usuário e o cadastro de cliente na mesma transação. Contas antigas sem cadastro o completam em `POST /clients/me`. Um CPF já cadastrado nunca é vinculado a outra conta: quem foi cadastrado pela oficina define a própria senha pela recuperação de acesso.
 
 | Rota | Corpo | Comportamento |
 |---|---|---|
@@ -363,7 +362,7 @@ Qualquer troca de senha, inclusive por um `ADMIN`, invalida os refresh tokens e 
 
 ## Política de acesso do perfil CLIENT
 
-`ADMIN` e `MECHANIC` acessam registros de qualquer cliente, conforme a tabela acima. O `CLIENT` acessa somente o que pertence ao cadastro de cliente ativo vinculado ao usuário autenticado. A posse é resolvida no banco, na própria consulta ou na mesma transação da escrita (`src/shared/auth/ownership.js`); nada do corpo, da query ou do token a define. Vale para tokens de `/auth/login` e de `/auth/cpf`.
+`ADMIN` e `MECHANIC` acessam registros de qualquer cliente, conforme a tabela acima. O `CLIENT` acessa somente o que pertence ao cadastro de cliente ativo vinculado ao usuário autenticado. A posse é resolvida no banco, na própria consulta ou na mesma transação da escrita (`src/shared/auth/ownership.js`); nada do corpo, da query ou do token a define.
 
 | Rota | `CLIENT` |
 |---|---|
@@ -375,7 +374,7 @@ Qualquer troca de senha, inclusive por um `ADMIN`, invalida os refresh tokens e 
 | `PATCH /vehicles/:id/restore` | 403 |
 | `GET /service-orders/client/:clientId`, `GET /proposals/:id` | somente os próprios |
 
-`document` e `documentType` são a credencial de `/auth/cpf`: só o `ADMIN` os altera, e um `CLIENT` que os envie recebe 400.
+`document` e `documentType` identificam o cliente na entrada por CPF: só o `ADMIN` os altera, e um `CLIENT` que os envie recebe 400.
 
 Registro de terceiro responde 404, igual ao inexistente. Um `CLIENT` sem cadastro de cliente recebe 404, ou lista vazia em `GET /vehicles`.
 
@@ -387,10 +386,9 @@ As escritas em clientes, veículos, mecânicos, serviços, insumos, ordens de se
 
 Segurança:
 
-- **Login só por CPF é fraco.** CPF não é segredo: quem o conhece obtém um token daquele cliente.
 - O auto-cadastro não comprova a posse do CPF nem do e-mail: quem se cadastrar com o CPF de outra pessoa, antes de a oficina cadastrá-la, ocupa o documento.
 - O limite de tentativas do login é por identificador, não por origem: não contém a tentativa de uma mesma senha em muitas contas, e quem conhece um CPF ou e-mail consegue bloquear a entrada daquela conta por 15 minutos.
-- `/auth/register`, `/auth/refresh` e `/auth/cpf` não têm limitação de taxa.
+- `/auth/register` e `/auth/refresh` não têm limitação de taxa.
 - Trocar a senha não invalida um token emitido no mesmo segundo da troca.
 - Erros de unicidade (CPF, VIN, placa e e-mail) revelam que o valor já está em uso.
 - O webhook não valida assinatura; ele confia apenas na consulta ao gateway.

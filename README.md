@@ -354,7 +354,7 @@ Em relação às fases distribuídas:
 
 - A saga virou transação de banco. A reserva de estoque, a geração do orçamento e o histórico da OS são gravados na mesma transação, e a recusa do orçamento devolve o estoque na mesma transação.
 - A mensageria virou chamadas de serviço e eventos dentro do processo.
-- A Lambda de autenticação virou a rota `POST /auth/cpf` da própria aplicação.
+- A Lambda de autenticação virou parte da própria aplicação: o cliente entra em `POST /auth/login` com CPF e senha.
 
 Os manifests Kubernetes estão em `oficina-soat-monolito/k8s` e os workflows em `.github/workflows`, na raiz do repositório. Só o Terraform (cluster EKS e RDS) está em `oficina-soat-monolito/infra`. Consulte o [README do monólito](oficina-soat-monolito/README.md) e o [README de infraestrutura](oficina-soat-monolito/infra/README.md).
 
