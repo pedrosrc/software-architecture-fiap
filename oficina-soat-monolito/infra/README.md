@@ -60,7 +60,7 @@ infra/terraform/
 
 ### O que não veio
 
-- **Lambda e API Gateway:** a autenticação por CPF virou a rota `POST /auth/cpf` do próprio monólito. Com isso não há `LAMBDA_INTERNAL_TOKEN` nem segredo JWT compartilhado entre deploys. Também deixam de existir a borda gerenciada e a escala independente do login.
+- **Lambda e API Gateway:** a autenticação por CPF virou parte do próprio monólito, em `POST /auth/login`, com senha. Com isso não há `LAMBDA_INTERNAL_TOKEN` nem segredo JWT compartilhado entre deploys. Também deixam de existir a borda gerenciada e a escala independente do login.
 - **MongoDB Atlas e RabbitMQ:** o monólito usa um só banco PostgreSQL e eventos em processo.
 
 ## Credenciais

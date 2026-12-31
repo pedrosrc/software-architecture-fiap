@@ -10,7 +10,6 @@ const router = express.Router();
 router.post("/login", validateBody(shapes.login), (req, res) => AuthController.login(req, res));
 router.post("/register", validateBody(shapes.register), (req, res) => AuthController.register(req, res));
 router.post("/refresh", validateBody(shapes.refresh), (req, res) => AuthController.refresh(req, res));
-router.post("/cpf", validateBody(shapes.cpf), (req, res) => AuthController.cpf(req, res));
 
 router.post("/password/forgot", validateBody(shapes.passwordForgot), (req, res) => PasswordController.forgot(req, res));
 router.post("/password/reset", validateBody(shapes.passwordReset), (req, res) => PasswordController.reset(req, res));

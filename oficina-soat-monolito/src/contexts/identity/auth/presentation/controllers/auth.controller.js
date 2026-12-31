@@ -2,7 +2,6 @@ import logger from '../../../../../shared/observability/logger.js'
 import { AuthService } from "../../application/auth.service.js";
 import { UserRepository } from "../../infra/prisma/user.repository.js";
 import { RefreshTokenRepository } from "../../infra/prisma/refresh-token.repository.js";
-import { CpfAuthService } from "../../application/cpf-auth.service.js";
 import { pick } from "../../../../../shared/domain/pick.js";
 import { LoginThrottleRepository } from "../../infra/prisma/login-throttle.repository.js";
 import { ClientRepository } from "../../../client/infra/prisma/client.repository.js";
@@ -10,7 +9,6 @@ import { ClientRepository } from "../../../client/infra/prisma/client.repository
 const userRepository = new UserRepository();
 const refreshTokenRepository = new RefreshTokenRepository();
 const clientRepository = new ClientRepository();
-const cpfAuthService = new CpfAuthService(clientRepository);
 const authServiceInstance = new AuthService(
   userRepository,
   refreshTokenRepository,
@@ -88,13 +86,5 @@ export class AuthController {
       logger.error(error)
       return res.status(500).json({ error: "Internal server error" });
     }
-  }
-
-  static async cpf(req, res) {
-    const result = await cpfAuthService.authenticate(req.body);
-    if (result.status != 200) {
-      return res.status(result.status).json({ error: result.error });
-    }
-    return res.status(200).json(result.data);
   }
 }

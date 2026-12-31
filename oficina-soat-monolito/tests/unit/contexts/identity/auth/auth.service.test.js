@@ -2,9 +2,13 @@ import bcrypt from 'bcryptjs';
 import { AuthService } from '../../../../../src/contexts/identity/auth/application/auth.service.js';
 import { UserValidator } from "../../../../../src/contexts/identity/auth/application/validators/user.validator.js";
 import { AuthValidator } from "../../../../../src/contexts/identity/auth/application/validators/auth.validator.js";
+import { ClientProfileValidator } from '../../../../../src/contexts/identity/client/application/validators/client-profile.validator.js';
 
 jest.mock("../../../../../src/contexts/identity/auth/application/validators/user.validator.js");
 jest.mock("../../../../../src/contexts/identity/auth/application/validators/auth.validator.js");
+
+jest.mock('../../../../../src/contexts/identity/client/application/validators/client-profile.validator.js');
+jest.mock('../../../../../src/shared/database/transaction.js', () => ({ runInTransaction: (work) => work() }));
 
 const mockUserRepository = {
   findByEmail: jest.fn(),
@@ -18,7 +22,7 @@ const mockRefreshTokenRepository = {
   consume: jest.fn().mockResolvedValue(true)
 };
 
-const mockClientRepository = { findByDocument: jest.fn() };
+const mockClientRepository = { findByDocument: jest.fn(), createForUser: jest.fn() };
 const mockLoginThrottleRepository = { registerAttempt: jest.fn(), clear: jest.fn() };
 
 describe('AuthService', () => {
@@ -144,6 +148,12 @@ describe('AuthService', () => {
   });
 
   describe('registerUser', () => {
+    const profile = { document: '529.982.247-25', phone: '11987654321' };
+
+    beforeEach(() => {
+      ClientProfileValidator.mockImplementation(() => ({ validate: jest.fn().mockResolvedValue([]) }));
+    });
+
     it('deve registrar usuário com dados válidos', async () => {
       const mockDataForm = { email: 'new@example.com', password: 'password', name: 'New User' };
       const mockUser = { id: '1', ...mockDataForm };
@@ -155,10 +165,11 @@ describe('AuthService', () => {
       mockUserRepository.create.mockResolvedValue(mockUser);
       mockRefreshTokenRepository.regenerateRefreshToken.mockResolvedValue(mockTokens);
 
-      const result = await authService.registerUser(mockDataForm);
+      const result = await authService.registerUser({ ...mockDataForm, ...profile });
 
       expect(UserValidator).toHaveBeenCalledWith(mockUserRepository, mockDataForm);
       expect(mockUserRepository.create).toHaveBeenCalledWith(mockDataForm);
+      expect(mockClientRepository.createForUser).toHaveBeenCalledWith('1', { ...profile, address: undefined });
       expect(result).toEqual({
         status: 201,
         data: { ...mockTokens, user: mockUser }
@@ -179,6 +190,16 @@ describe('AuthService', () => {
         status: 400,
         error: validationErrors
       });
+      expect(mockUserRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('não cria o usuário quando o cadastro de cliente é inválido', async () => {
+      ClientProfileValidator.mockImplementation(() => ({ validate: jest.fn().mockResolvedValue(['CPF é obrigatório']) }));
+      UserValidator.mockImplementation(() => ({ validateCreate: jest.fn().mockResolvedValue([]) }));
+
+      const result = await authService.registerUser({ email: 'new@example.com', password: 'password', name: 'New User' });
+
+      expect(result).toEqual({ status: 400, error: ['CPF é obrigatório'] });
       expect(mockUserRepository.create).not.toHaveBeenCalled();
     });
 

@@ -1,19 +1,18 @@
 import { randomUUID } from 'node:crypto'
-import { api, prisma, resetDatabase, createAdmin, createCatalog, orderPayload, defineStatus, orderState } from './support.js'
+import { api, prisma, resetDatabase, createAdmin, createCatalog, orderPayload, defineStatus, orderState, createAccountWithoutClient } from './support.js'
 
 jest.mock('nodemailer', () => ({ createTransport: () => ({ sendMail: jest.fn() }) }))
 
 const bearer = (token) => ({ Authorization: `Bearer ${token}` })
 
+async function loginWith(identifier, password) {
+  const response = await api.post('/auth/login').send({ identifier, password }).expect(200)
+  return bearer(response.body.access_token)
+}
+
 const logins = {
-  '/auth/cpf': async (customer) => {
-    const response = await api.post('/auth/cpf').send({ cpf: customer.document }).expect(200)
-    return bearer(response.body.token)
-  },
-  '/auth/login': async (customer) => {
-    const response = await api.post('/auth/login').send(customer.credentials).expect(200)
-    return bearer(response.body.access_token)
-  },
+  CPF: (customer) => loginWith(customer.document, customer.credentials.password),
+  'e-mail': (customer) => loginWith(customer.credentials.email, customer.credentials.password),
 }
 
 async function createCustomer(admin, serviceId, document, suffix) {
@@ -55,7 +54,7 @@ function expectNoInternalData(body) {
   expect(serialized).not.toMatch(/password|refresh|\$2[aby]\$/i)
 }
 
-describe.each(Object.keys(logins))('posse do perfil CLIENT com token de %s', (loginRoute) => {
+describe.each(Object.keys(logins))('posse do perfil CLIENT com entrada por %s', (identifierType) => {
   let admin
   let owner
   let other
@@ -67,7 +66,7 @@ describe.each(Object.keys(logins))('posse do perfil CLIENT com token de %s', (lo
     const { serviceId } = await createCatalog(admin, { stock: 20 })
     owner = await createCustomer(admin, serviceId, '52998224725', '1')
     other = await createCustomer(admin, serviceId, '11144477735', '2')
-    auth = await logins[loginRoute](owner)
+    auth = await logins[identifierType](owner)
   })
 
   afterAll(() => prisma.$disconnect())
@@ -212,11 +211,7 @@ describe.each(Object.keys(logins))('posse do perfil CLIENT com token de %s', (lo
   })
 
   it('não dá acesso algum a um usuário CLIENT sem cadastro de cliente', async () => {
-    const registered = await api
-      .post('/auth/register')
-      .send({ email: 'semcadastro@example.com', name: 'Sem Cadastro', password: 'senha-ficticia', role: 'CLIENT' })
-      .expect(201)
-    const stranger = bearer(registered.body.access_token)
+    const { auth: stranger } = await createAccountWithoutClient()
     const before = await snapshot()
 
     const vehicles = await api.get('/vehicles').set(stranger).expect(200)

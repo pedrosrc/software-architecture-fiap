@@ -1,9 +1,10 @@
+import bcrypt from 'bcryptjs'
 import { randomUUID } from 'node:crypto'
 import nodemailer from 'nodemailer'
 import { generatePaymentLink, getPaymentById } from '../../src/contexts/billing/payment/infra/gateways/mercadopago/mercadopago.gateway.js'
 import {
   api, prisma, resetDatabase, createAdmin, createCatalog, openOrder, orderPayload,
-  defineStatus, decide, stockOf, orderState,
+  defineStatus, decide, stockOf, orderState, cpfFor
 } from './support.js'
 
 jest.mock('nodemailer', () => {
@@ -59,8 +60,10 @@ const proposalById = (id) => prisma.proposal.findUniqueOrThrow({ where: { id }, 
 const userByEmail = (email) => prisma.user.findUniqueOrThrow({ where: { email } })
 
 async function customerToken() {
-  const response = await api.post('/auth/cpf').send({ cpf: '52998224725' }).expect(200)
-  return bearer(response.body.token)
+  const password = 'senha-do-cliente'
+  await prisma.user.update({ where: { email: 'cliente1@example.com' }, data: { password: await bcrypt.hash(password, 4) } })
+  const response = await api.post('/auth/login').send({ identifier: '52998224725', password }).expect(200)
+  return bearer(response.body.access_token)
 }
 
 describe('escrita aninhada', () => {
@@ -103,7 +106,7 @@ describe('escrita aninhada', () => {
 
 describe('corpo ausente ou malformado', () => {
   const routes = () => [
-    ['post', '/auth/login'], ['post', '/auth/register'], ['post', '/auth/refresh'], ['post', '/auth/cpf'],
+    ['post', '/auth/login'], ['post', '/auth/register'], ['post', '/auth/refresh'],
     ['patch', `/users/${randomUUID()}`],
     ['post', '/clients'], ['patch', `/clients/${clientId}`], ['post', '/clients/findByDocument'],
     ['post', '/mechanics'], ['patch', `/mechanics/${randomUUID()}`],
@@ -371,7 +374,11 @@ describe('webhook de pagamento', () => {
 describe('usuários', () => {
   const account = { name: 'Pessoa Teste', password: 'senha-ficticia' }
 
-  const register = (email) => api.post('/auth/register').send({ ...account, email, role: 'CLIENT' })
+  let registrations = 0
+  const register = (email) =>
+    api
+      .post('/auth/register')
+      .send({ ...account, email, role: 'CLIENT', document: cpfFor(++registrations), phone: '11987654321' })
 
   it('troca o e-mail, normaliza e recusa duplicidade', async () => {
     await register('a@example.com').expect(201)

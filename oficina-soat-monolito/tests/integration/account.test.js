@@ -1,11 +1,11 @@
-import { api, prisma, resetDatabase, createAdmin, createCatalog, openOrder, waitFor } from './support.js'
+import { api, prisma, resetDatabase, createAdmin, createCatalog, openOrder, waitFor, createAccountWithoutClient } from './support.js'
 
 const mockSendMail = jest.fn()
 jest.mock('nodemailer', () => ({ createTransport: () => ({ sendMail: (message) => mockSendMail(message) }) }))
 
 const CPF = '111.444.777-35'
 const signUp = (data) =>
-  api.post('/auth/register').send({ name: 'Nova Pessoa', email: 'nova@example.com', password: 'senha-inicial', role: 'CLIENT', ...data })
+  api.post('/auth/register').send({ name: 'Nova Pessoa', email: 'nova@example.com', password: 'senha-inicial', role: 'CLIENT', document: CPF, phone: '11987654321', ...data })
 const login = (identifier, password) => api.post('/auth/login').send({ identifier, password })
 const bearer = (token) => ({ Authorization: `Bearer ${token}` })
 const resetMails = () => mockSendMail.mock.calls.map(([mail]) => mail).filter(({ subject }) => subject === 'Defina sua senha')
@@ -57,8 +57,7 @@ describe('cadastro', () => {
   })
 
   it('permite completar depois uma conta sem cliente, uma única vez', async () => {
-    const created = await signUp({}).expect(201)
-    const auth = bearer(created.body.access_token)
+    const { auth } = await createAccountWithoutClient()
     await api.get('/clients/me').set(auth).expect(404)
 
     await api.post('/clients/me').set(auth).send({ document: CPF, phone: '11987654321' }).expect(201)
@@ -133,7 +132,7 @@ describe('recuperação e troca de senha', () => {
   })
 
   it('derruba as sessões anteriores ao trocar a senha', async () => {
-    const before = await signUp({}).expect(201)
+    const before = await signUp().expect(201)
     await nextSecond()
 
     await api
@@ -155,7 +154,7 @@ describe('recuperação e troca de senha', () => {
 
   it('derruba as sessões quando um ADMIN troca a senha de um usuário', async () => {
     const admin = await createAdmin()
-    const user = await signUp({}).expect(201)
+    const user = await signUp().expect(201)
     await nextSecond()
 
     await api.patch(`/users/${user.body.user.id}`).set(admin).send({ password: 'definida-pelo-admin' }).expect(200)

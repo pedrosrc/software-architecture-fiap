@@ -39,6 +39,24 @@ export async function createAdmin() {
   return { Authorization: `Bearer ${response.body.access_token}` }
 }
 
+export function cpfFor(seed) {
+  const digits = String(100000000 + seed).split('').map(Number)
+  while (digits.length < 11) {
+    const sum = digits.reduce((total, digit, index) => total + digit * (digits.length + 1 - index), 0)
+    digits.push(((sum * 10) % 11) % 10)
+  }
+  return digits.join('')
+}
+
+export async function createAccountWithoutClient(email = `${randomUUID()}@example.com`) {
+  const password = randomUUID()
+  await prisma.user.create({
+    data: { email, name: 'Sem Cadastro', role: 'CLIENT', password: await bcrypt.hash(password, 4) },
+  })
+  const response = await api.post('/auth/login').send({ email, password }).expect(200)
+  return { email, password, auth: { Authorization: `Bearer ${response.body.access_token}` } }
+}
+
 export async function createCatalog(auth, { stock, quantityPerService = 2, price = 150 }) {
   const resource = await api
     .post('/resources')

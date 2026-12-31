@@ -17,6 +17,7 @@
  *         application/json:
  *           schema:
  *             type: object
+ *             required: [email, password, name, role, document, phone]
  *             properties:
  *               email:
  *                 type: string
@@ -30,7 +31,7 @@
  *                 enum: [CLIENT]
  *               document:
  *                 type: string
- *                 description: CPF. Sent with phone to also create the client profile.
+ *                 description: CPF of the new client.
  *               phone:
  *                 type: string
  *               address:
@@ -110,31 +111,6 @@
  *       500:
  *         description: Internal server error.
 */
-/**
- * @swagger
- * /auth/cpf:
- *   post:
- *     summary: Autenticação de cliente por CPF
- *     tags: [Authentication]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required: [cpf]
- *             properties:
- *               cpf:
- *                 type: string
- *     responses:
- *       200:
- *         description: Token de acesso com validade de 1 hora.
- *       400:
- *         description: CPF inválido ou cliente não encontrado.
- *       403:
- *         description: Cliente inativo.
- */
-
 /**
  * @swagger
  * /auth/password/forgot:

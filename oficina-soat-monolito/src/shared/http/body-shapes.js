@@ -46,7 +46,6 @@ export const shapes = {
   passwordReset: { token: 'string', password: 'string' },
   passwordChange: { currentPassword: 'string', newPassword: 'string' },
   refresh: { refresh_token: 'string' },
-  cpf: {},
   userUpdate: { ...credentials, role: 'string', status: 'string' },
   client,
   document: { document: 'string' },
