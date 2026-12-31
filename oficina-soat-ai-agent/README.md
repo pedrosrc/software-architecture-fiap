@@ -52,6 +52,20 @@ curl -X POST localhost:8000/api/chat -H "X-Internal-API-Key: $INTERNAL_API_KEY" 
 
 O histórico das sessões fica em memória: é perdido ao reiniciar e exige um único worker.
 
+### Canal do cliente
+
+O cliente conversa pelo monolito (`POST /assistant/chat`), que o autentica e chama `/api/chat`
+com um `delegation_token` de 2 minutos. As tools de conta usam apenas esse token, nunca um
+identificador informado na conversa, e ele não entra no contexto do modelo. Sem o token (como
+no `curl` abaixo ou no playground), elas respondem que os dados da conta não estão disponíveis.
+
+| Tool | O que faz |
+| --- | --- |
+| `listar_meus_agendamentos` | consulta os agendamentos do cliente |
+| `cancelar_agendamento` | propõe o cancelamento; só o botão do cliente executa |
+
+No monolito, configure `AI_AGENT_URL` e `AI_AGENT_API_KEY` (o mesmo valor de `INTERNAL_API_KEY`).
+
 O monolito ainda não chama as rotas de indexação. Até isso existir, indexe e remova as FAQs manualmente.
 
 ## 2. Playground do ADK
