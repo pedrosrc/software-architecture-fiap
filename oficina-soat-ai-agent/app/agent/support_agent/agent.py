@@ -1,0 +1,23 @@
+from google.adk.agents import LlmAgent
+from google.adk.models import Gemini
+from google.genai import types
+
+from app.agent.instructions import SUPPORT_AGENT_INSTRUCTION
+from app.agent.tools import buscar_faq, registrar_duvida_pendente
+from app.core.config import GEMINI_TIMEOUT_MS, get_settings
+
+support_agent = LlmAgent(
+    name="support_agent",
+    model=Gemini(
+        model=get_settings().agent_model,
+        retry_options=types.HttpRetryOptions(attempts=5, initial_delay=1, max_delay=10),
+    ),
+    description="Assistente de suporte da oficina baseado na base de FAQs.",
+    instruction=SUPPORT_AGENT_INSTRUCTION,
+    generate_content_config=types.GenerateContentConfig(
+        http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS),
+    ),
+    tools=[buscar_faq, registrar_duvida_pendente],
+)
+
+root_agent = support_agent

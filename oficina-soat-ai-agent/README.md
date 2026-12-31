@@ -1,0 +1,70 @@
+# oficina-soat-ai-agent
+
+Assistente de IA de suporte da oficina (Google ADK + FastAPI + pgvector), integrado ao `oficina-soat-monolito`.
+
+## Preparação
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e '.[dev]'
+cp .env.example .env          # se ainda não existir; preencha as variáveis
+docker compose up -d --wait   # Postgres com pgvector na porta 5434
+python -m app.core.database   # opcional: a API também executa o script ao iniciar
+```
+
+O banco é separado do monolito de propósito: a imagem `postgres:16-alpine` dele não tem o
+`pgvector`, e uma tabela fora do Prisma no mesmo schema seria acusada como *drift* pelo
+`prisma migrate dev`.
+
+### Token do monolito
+
+`POST /faqs` exige um usuário ADMIN. Com o monolito no ar, copie o `access_token` para `NODE_API_TOKEN`:
+
+```bash
+curl -s -X POST http://localhost:3000/auth/login -H 'Content-Type: application/json' \
+  -d '{"email":"<ADMIN_EMAIL>","password":"<ADMIN_PASSWORD>"}'
+```
+
+O token expira em 1h. Depois disso o agente avisa o usuário que não conseguiu registrar a dúvida.
+
+## 1. API
+
+```bash
+uvicorn app.main:app --reload --port 8000
+```
+
+| Método | Rota | Autenticação |
+| --- | --- | --- |
+| `GET` | `/health` | não |
+| `POST` | `/api/chat` | `X-Internal-API-Key` |
+| `POST` | `/api/faq/index` | `X-Internal-API-Key` |
+| `DELETE` | `/api/faq/index/{faq_id}` | `X-Internal-API-Key` |
+
+```bash
+curl -X POST localhost:8000/api/faq/index -H "X-Internal-API-Key: $INTERNAL_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"faq_id":"1","question":"Qual o horário de funcionamento?","answer":"De segunda a sexta, das 8h às 18h."}'
+
+curl -X POST localhost:8000/api/chat -H "X-Internal-API-Key: $INTERNAL_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"session_id":"s1","user_id":"u1","message":"Que horas vocês abrem?"}'
+```
+
+O histórico das sessões fica em memória: é perdido ao reiniciar e exige um único worker.
+
+O monolito ainda não chama as rotas de indexação. Até isso existir, indexe e remova as FAQs manualmente.
+
+## 2. Playground do ADK
+
+```bash
+adk web app/agent
+```
+
+Abra http://127.0.0.1:8000 e selecione `support_agent`. Se a API já estiver na porta 8000, use `--port 8001`.
+O playground não tem autenticação e usa o banco e o monolito reais do `.env`.
+
+## Testes
+
+```bash
+pytest
+```
