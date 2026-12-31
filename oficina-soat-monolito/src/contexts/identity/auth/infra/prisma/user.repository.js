@@ -33,7 +33,11 @@ export class UserRepository {
 
     if (data.password) {
       data.password = await bcrypt.hash(data.password, 10);
+      data.passwordChangedAt = new Date();
+      data.refreshTokens = { deleteMany: {} };
     }
+
+    if (data.password || data.email) data.passwordResetTokens = { deleteMany: {} };
     
     const updatedUser = await prisma.user.update({
       where: { id: user.id },

@@ -93,7 +93,13 @@ describe('UserRepository', () => {
       expect(bcrypt.hash).toHaveBeenCalledWith('newpassword', 10);
       expect(prismaMock.user.update).toHaveBeenCalledWith({
         where: { id: userId },
-        data: { ...updateData, password: hashedPassword }
+        data: {
+          ...updateData,
+          password: hashedPassword,
+          passwordChangedAt: expect.any(Date),
+          refreshTokens: { deleteMany: {} },
+          passwordResetTokens: { deleteMany: {} }
+        }
       });
       expect(result).toEqual(mockUpdatedUser);
     });

@@ -3,7 +3,10 @@ import { ClientValidator } from "../validators/client.validator.js";
 import { whenOwned } from '../../../../../shared/auth/ownership.js';
 import { pick } from '../../../../../shared/domain/pick.js';
 import { rethrowConflict } from '../../../../../shared/database/conflict.js'
+import { ClientProfileValidator } from '../validators/client-profile.validator.js'
+import { DOCUMENT_IN_USE_MESSAGE, PROFILE_EXISTS_MESSAGE } from '../../domain/constants/client.constants.js'
 
+const PROFILE_FIELDS = ['phone', 'document', 'address'];
 const CREATE_FIELDS = ['phone', 'document', 'documentType', 'user', 'address'];
 const UPDATE_FIELDS = ['phone', 'document', 'documentType', 'address'];
 const USER_FIELDS = ['name', 'email', 'password'];
@@ -42,6 +45,28 @@ export class ClientService{
       rethrowConflict(error)
       logger.error(error)
       return { errors: [{ error: "Internal server error" }] };
+    }
+  }
+
+  async getOwn(userId) {
+    const client = await this.clientRepository.findByUserId(userId);
+    return client && !client.deletedAt ? { client } : { errors: [NOT_FOUND] };
+  }
+
+  async createOwn(userId, dataForm) {
+    const profile = allowedClientData(dataForm, PROFILE_FIELDS);
+    try {
+      if (await this.clientRepository.findByUserId(userId)) return { errors: [PROFILE_EXISTS_MESSAGE] };
+
+      const errors = await new ClientProfileValidator(this.clientRepository).validate(profile);
+      if (errors.length > 0) return { errors };
+
+      return { client: await this.clientRepository.createForUser(userId, profile) };
+    } catch (error) {
+      rethrowConflict(error)
+      if (error?.code !== 'P2002') throw error;
+      const duplicatedDocument = String(error.meta?.target).includes('document');
+      return { errors: [duplicatedDocument ? DOCUMENT_IN_USE_MESSAGE : PROFILE_EXISTS_MESSAGE] };
     }
   }
 

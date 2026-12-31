@@ -3,7 +3,7 @@ import pinoHttp from 'pino-http'
 import logger from './src/shared/observability/logger.js'
 import { setupRoutes } from './routes.js'
 
-const SENSITIVE_RESPONSE_FIELDS = ['password']
+const SENSITIVE_RESPONSE_FIELDS = ['password', 'passwordChangedAt']
 
 export function createApp() {
   const app = express()

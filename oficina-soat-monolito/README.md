@@ -298,6 +298,7 @@ Variável opcional vazia é tratada como ausente.
 | `MP_ACCESS_TOKEN` | não | sem ele o link de pagamento não é gerado |
 | `MP_WEBHOOK_URL` | não | URL pública de `/payments/callback` |
 | `PAYMENT_RETURN_URL` | não | retorno do checkout; o retorno automático exige `https` |
+| `PORTAL_URL` | não | endereço do portal usado nos links de redefinição de senha; padrão `http://localhost:3001` |
 | `NEW_RELIC_ENABLED`, `NEW_RELIC_APP_NAME`, `NEW_RELIC_LICENSE_KEY` | não | o agente só é carregado com `true` e licença |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | seed | primeiro administrador |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | compose | credenciais do banco local |
@@ -309,6 +310,9 @@ Variável opcional vazia é tratada como ausente.
 |---|---|---|
 | `POST /auth/login` | público | entrada por CPF ou e-mail com senha |
 | `POST /auth/register`, `/auth/refresh` | público | auto-registro e renovação de token |
+| `POST /auth/password/forgot`, `/auth/password/reset` | público | recuperação de acesso |
+| `POST /auth/password/change` | autenticado | troca de senha |
+| `GET`, `POST /clients/me` | CLIENT | consulta e criação do próprio cadastro |
 | `POST /auth/cpf` | público | token de 1 hora para cliente, por CPF |
 | `/users`, `/clients`, `/mechanics` | ver Swagger | cadastro |
 | `/resources`, `/stock-transactions`, `/inventory` | ADMIN, MECHANIC | insumos e estoque |
@@ -341,6 +345,18 @@ Respostas nunca incluem o campo `password`.
 
 A contagem fica no banco, vale para todas as réplicas e é zerada por um acesso correto. O identificador é guardado apenas como hash SHA-256.
 
+## Cadastro e senha
+
+`POST /auth/register` recebe `name`, `email`, `password` e `role` (somente `CLIENT`). Com `document` (CPF), `phone` e, opcionalmente, `address`, cria também o cadastro de cliente na mesma transação. Sem esses campos cria só o usuário, que completa o cadastro depois em `POST /clients/me`. Um CPF já cadastrado nunca é vinculado a outra conta: quem foi cadastrado pela oficina define a própria senha pela recuperação de acesso.
+
+| Rota | Corpo | Comportamento |
+|---|---|---|
+| `POST /auth/password/forgot` | `identifier` | responde `202` com a mesma mensagem exista ou não a conta; até 3 pedidos por identificador em 15 minutos |
+| `POST /auth/password/reset` | `token`, `password` | link de 30 minutos e uso único; libera o login bloqueado |
+| `POST /auth/password/change` | `currentPassword`, `newPassword` | devolve um novo par de tokens |
+
+Qualquer troca de senha, inclusive por um `ADMIN`, invalida os refresh tokens e os tokens de acesso já emitidos. No banco fica apenas o hash do token de redefinição. O link é `<PORTAL_URL>/redefinir-senha?token=...`, e em desenvolvimento o e-mail aparece no Mailpit.
+
 ## Política de acesso do perfil CLIENT
 
 `ADMIN` e `MECHANIC` acessam registros de qualquer cliente, conforme a tabela acima. O `CLIENT` acessa somente o que pertence ao cadastro de cliente ativo vinculado ao usuário autenticado. A posse é resolvida no banco, na própria consulta ou na mesma transação da escrita (`src/shared/auth/ownership.js`); nada do corpo, da query ou do token a define. Vale para tokens de `/auth/login` e de `/auth/cpf`.
@@ -359,7 +375,7 @@ A contagem fica no banco, vale para todas as réplicas e é zerada por um acesso
 
 Registro de terceiro responde 404, igual ao inexistente. Um `CLIENT` sem cadastro de cliente recebe 404, ou lista vazia em `GET /vehicles`.
 
-`POST /clients` é restrito a `ADMIN` porque sempre cria um usuário novo junto com o cadastro, e por isso não serviria para um `CLIENT` autenticado cadastrar a si mesmo. O cadastro de clientes é feito pela equipe: `ADMIN` em `POST /clients`, `ADMIN` ou `MECHANIC` em `POST /service-orders/full`.
+`POST /clients` é restrito a `ADMIN` porque sempre cria um usuário novo junto com o cadastro, e por isso não serviria para um `CLIENT` autenticado cadastrar a si mesmo, o que é feito em `POST /clients/me`. A equipe também cadastra clientes: `ADMIN` em `POST /clients`, `ADMIN` ou `MECHANIC` em `POST /service-orders/full`.
 
 As escritas em clientes, veículos, mecânicos, serviços, insumos, ordens de serviço, orçamentos e usuários aceitam apenas campos de uma lista por operação; os demais são ignorados.
 
@@ -368,9 +384,10 @@ As escritas em clientes, veículos, mecânicos, serviços, insumos, ordens de se
 Segurança:
 
 - **Login só por CPF é fraco.** CPF não é segredo: quem o conhece obtém um token daquele cliente.
-- Contas criadas por `/auth/register` não recebem cadastro de cliente e não há rota para vinculá-lo depois. Elas autenticam, mas não enxergam veículos, ordens nem orçamentos.
+- O auto-cadastro não comprova a posse do CPF nem do e-mail: quem se cadastrar com o CPF de outra pessoa, antes de a oficina cadastrá-la, ocupa o documento.
 - O limite de tentativas do login é por identificador, não por origem: não contém a tentativa de uma mesma senha em muitas contas, e quem conhece um CPF ou e-mail consegue bloquear a entrada daquela conta por 15 minutos.
 - `/auth/register`, `/auth/refresh` e `/auth/cpf` não têm limitação de taxa.
+- Trocar a senha não invalida um token emitido no mesmo segundo da troca.
 - Erros de unicidade (CPF, VIN, placa e e-mail) revelam que o valor já está em uso.
 - O webhook não valida assinatura; ele confia apenas na consulta ao gateway.
 

@@ -2,6 +2,7 @@ import logger from '../../../../../shared/observability/logger.js'
 import { Email } from "../../domain/value-objects/email.vo.js";
 import { Role } from "../../domain/value-objects/role.vo.js";
 import { Name } from "../../domain/value-objects/name.vo.js";
+import { passwordProblem } from "../../domain/password-rule.js";
 
 export class UserValidator {
   constructor(userRepository, data){
@@ -69,11 +70,8 @@ export class UserValidator {
       }
     }
 
-    if (typeof password !== "string") {
-      this.errors.push("Senha deve ser um texto");
-    } else if (password.length < 6 || password.length > 50) {
-      this.errors.push("Senha deve ter entre 6 e 50 caracteres");
-    }
+    const problem = passwordProblem(password);
+    if (problem) this.errors.push(problem);
 
     return this.errors;
   }
