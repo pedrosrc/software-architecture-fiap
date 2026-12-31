@@ -21,7 +21,10 @@ import { ProposalRepository } from '../../src/contexts/billing/proposal/infra/pr
 import { ProposalService } from '../../src/contexts/billing/proposal/application/services/proposal.service.js'
 import { FaqRepository } from '../../src/contexts/knowledge/faq/infra/prisma/faq.repository.js'
 import { FaqService } from '../../src/contexts/knowledge/faq/application/services/faq.service.js'
-import { ACCOUNT_WITHOUT_CLIENT, ADMIN, CLIENTS, DEV_PASSWORD, FAQS, MECHANICS, RESOURCES, SERVICES } from './data.js'
+import { createAppointmentService } from '../../src/contexts/workshop/appointment/appointment.module.js'
+import { parseDate, slotsOfDay } from '../../src/contexts/workshop/appointment/domain/schedule.js'
+import { ownerScope } from '../../src/shared/auth/ownership.js'
+import { ACCOUNT_WITHOUT_CLIENT, ADMIN, APPOINTMENTS, CLIENTS, DEV_PASSWORD, FAQS, MECHANICS, RESOURCES, SERVICES } from './data.js'
 
 const DECISIONS = ['ACCEPTED', 'REFUSED']
 
@@ -203,6 +206,24 @@ async function seedClient(client, catalog) {
   }
 }
 
+function slotFrom(daysAhead, position) {
+  const date = new Date(Date.now() + daysAhead * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  return slotsOfDay(parseDate(date))[position] ?? slotFrom(daysAhead + 1, position)
+}
+
+async function ensureAppointment({ plate, services: keys, status, daysAhead, slot, notes, reason }, serviceIds) {
+  const vehicle = await prisma.vehicle.findUniqueOrThrow({ where: { licensePlate: plate }, include: { client: true } })
+  if (await prisma.appointment.findFirst({ where: { vehicleId: vehicle.id } })) return
+
+  const appointments = createAppointmentService()
+  const scope = status === 'REQUESTED' ? ownerScope({ id: vehicle.client.userId, role: 'CLIENT' }) : null
+  await runInTransaction(async () => {
+    const data = { vehicleId: vehicle.id, serviceIds: keys.map((key) => serviceIds[key]), notes }
+    const { id } = await appointments.book({ ...data, scheduledAt: slotFrom(daysAhead, slot).toISOString() }, scope)
+    if (status === 'CANCELLED') await appointments.cancel(id, { reason })
+  })
+}
+
 async function ensureFaq({ question, answer }) {
   if (await prisma.faq.findFirst({ where: { question } })) return
   await expectSuccess(question, new FaqService(new FaqRepository()).create({ question, answer }))
@@ -224,6 +245,8 @@ export async function seedDevelopmentData() {
   for (const [index, client] of CLIENTS.entries()) {
     await seedClient(client, { serviceIds, mechanicId: mechanicIds[index % mechanicIds.length] })
   }
+
+  for (const appointment of APPOINTMENTS) await ensureAppointment(appointment, serviceIds)
 
   for (const faq of FAQS) await ensureFaq(faq)
 }

@@ -25,6 +25,13 @@ enum FaqStatus {
   ANSWERED
 }
 
+enum AppointmentStatus {
+  REQUESTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
 enum Role {
   ADMIN
   CLIENT
@@ -120,6 +127,7 @@ model Vehicle {
   updatedAt   DateTime @updatedAt
   deletedAt   DateTime?
   serviceOrders Service_Order[]
+  appointments  Appointment[]
 }
 
 model Service_Order {
@@ -140,6 +148,7 @@ model Service_Order {
   stockReservation   StockTransaction? @relation(fields: [stockReservationId], references: [id])
   stockReservationId String?
   quotedAmount       Float?
+  appointment        Appointment?
 }
 
 model Service_Order_Status_History {
@@ -187,6 +196,7 @@ model Service {
   deletedAt     DateTime?
   serviceOrders Service_ServiceOrder[]
   serviceResources ServiceResources[]
+  appointments  Appointment_Service[]
 }
 
 model Service_ServiceOrder {
@@ -272,4 +282,31 @@ model PasswordResetToken {
   userId    String
   expiresAt DateTime
   createdAt DateTime @default(now())
+}
+
+model Appointment {
+  id                 String            @id @default(uuid())
+  vehicle            Vehicle           @relation(fields: [vehicleId], references: [id])
+  vehicleId          String
+  services           Appointment_Service[]
+  scheduledAt        DateTime
+  status             AppointmentStatus @default(REQUESTED)
+  notes              String?
+  cancellationReason String?
+  serviceOrder       Service_Order?    @relation(fields: [serviceOrderId], references: [id])
+  serviceOrderId     String?           @unique
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  @@index([scheduledAt])
+  @@index([vehicleId])
+}
+
+model Appointment_Service {
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  appointmentId String
+  service       Service     @relation(fields: [serviceId], references: [id])
+  serviceId     String
+
+  @@id([appointmentId, serviceId])
 }

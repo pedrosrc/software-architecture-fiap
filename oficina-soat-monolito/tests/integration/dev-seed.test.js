@@ -4,7 +4,7 @@ import { CLIENTS, DEV_PASSWORD } from '../../prisma/dev-seed/data.js'
 
 const MODELS = [
   'user', 'client', 'mechanic', 'address', 'vehicle', 'service_Order', 'service_Order_Status_History', 'proposal',
-  'payment', 'service', 'resource', 'inventory', 'stockTransaction', 'faq',
+  'payment', 'service', 'resource', 'inventory', 'stockTransaction', 'appointment', 'faq',
 ]
 
 const countAll = async () =>
@@ -50,6 +50,13 @@ describe('seed de desenvolvimento', () => {
     }
     expect(proposals.some(({ serviceOrders }) => serviceOrders.length > 1)).toBe(true)
     expect(await prisma.inventory.count({ where: { quantity: { lt: 0 } } })).toBe(0)
+  })
+
+  it('agenda atendimentos futuros em situações diferentes', async () => {
+    const appointments = await prisma.appointment.findMany()
+
+    expect(appointments.map(({ status }) => status).sort()).toEqual(['CANCELLED', 'CONFIRMED', 'REQUESTED'])
+    expect(appointments.every(({ scheduledAt }) => scheduledAt > new Date())).toBe(true)
   })
 
   it('permite entrar com as credenciais documentadas', async () => {

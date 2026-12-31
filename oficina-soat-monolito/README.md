@@ -321,6 +321,7 @@ Variável opcional vazia é tratada como ausente.
 | `/resources`, `/stock-transactions`, `/inventory` | ADMIN, MECHANIC | insumos e estoque |
 | `/vehicles` | autenticado; `restore` só ADMIN, MECHANIC | veículos |
 | `/services` | ADMIN, MECHANIC | catálogo de serviços |
+| `/appointments` | ver [Agendamento](#agendamento) | agenda da oficina |
 | `POST /service-orders`, `POST /service-orders/full` | ADMIN, MECHANIC | abertura de OS |
 | `PUT /service-orders/:id/defineStatus` | ADMIN, MECHANIC | mudança de status |
 | `GET /service-orders/client/:clientId` | ADMIN, MECHANIC, CLIENT (só o próprio) | OS de um cliente |
@@ -359,6 +360,28 @@ A contagem fica no banco, vale para todas as réplicas e é zerada por um acesso
 | `POST /auth/password/change` | `currentPassword`, `newPassword` | devolve um novo par de tokens |
 
 Qualquer troca de senha, inclusive por um `ADMIN`, invalida os refresh tokens e os tokens de acesso já emitidos. No banco fica apenas o hash do token de redefinição. O link é `<PORTAL_URL>/redefinir-senha?token=...`, e em desenvolvimento o e-mail aparece no Mailpit.
+
+## Agendamento
+
+O cliente escolhe o veículo, os serviços e um horário. O pedido nasce `REQUESTED`, a equipe confirma (`CONFIRMED`) e, na chegada do veículo, abre a ordem de serviço (`COMPLETED`). Agendamentos feitos pela equipe já nascem confirmados. Cliente e equipe podem cancelar o que ainda está ativo (`CANCELLED`).
+
+| Rota | Acesso | Função |
+|---|---|---|
+| `GET /appointments/services` | autenticado | serviços que podem ser agendados, sem insumos |
+| `GET /appointments/availability?date=AAAA-MM-DD` | autenticado | horários com vaga |
+| `GET`, `POST /appointments` | autenticado | lista (filtros `status` e `date`) e agendamento |
+| `GET /appointments/:id`, `PATCH /appointments/:id/cancel` | autenticado | consulta e cancelamento |
+| `PATCH /appointments/:id/confirm`, `POST /appointments/:id/check-in` | ADMIN, MECHANIC | confirmação e abertura da OS |
+
+Regras:
+
+- Horas cheias, de segunda a sexta, das 8h às 18h, no fuso `America/Sao_Paulo`, até 60 dias à frente. `scheduledAt` é ISO 8601 com fuso.
+- 2 vagas por hora. Cancelar libera a vaga.
+- Um agendamento ativo por veículo, o que também torna a repetição do mesmo pedido inofensiva.
+- O `CLIENT` só vê e altera agendamentos dos próprios veículos; os de outros respondem 404.
+- Agendamentos de veículo ou cliente excluído deixam de aparecer e de ocupar vaga.
+
+`SCHEDULE_OPEN_HOUR`, `SCHEDULE_CLOSE_HOUR`, `SCHEDULE_SLOTS_PER_HOUR` e `SCHEDULE_HORIZON_DAYS` ajustam esses valores. Feriados não são considerados.
 
 ## Política de acesso do perfil CLIENT
 
