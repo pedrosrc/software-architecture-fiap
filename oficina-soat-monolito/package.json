@@ -14,6 +14,7 @@
     "dev": "node --env-file=.env --watch index.js",
     "migrate": "prisma migrate deploy",
     "seed": "node --env-file-if-exists=.env prisma/seed.js",
+    "seed:dev": "node --env-file-if-exists=.env prisma/dev-seed/index.js",
     "test": "jest --config jest.config.mjs",
     "test:coverage": "jest --config jest.config.mjs --coverage",
     "test:integration": "jest --config jest.integration.config.mjs --runInBand"

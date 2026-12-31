@@ -271,6 +271,10 @@ No uso local, `DATABASE_URL` e `SMTP_PORT` precisam apontar para as portas publi
 
 Outros administradores são promovidos por um `ADMIN` em `PATCH /users/:id`.
 
+## Dados de desenvolvimento
+
+`npm run seed:dev` popula um banco local com clientes, veículos, ordens em todas as etapas, orçamentos, pagamentos, estoque e FAQs. Cenários e credenciais em [`prisma/dev-seed/README.md`](prisma/dev-seed/README.md).
+
 ## Testes
 
 ```bash
