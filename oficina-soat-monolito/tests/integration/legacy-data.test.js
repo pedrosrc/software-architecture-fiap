@@ -122,7 +122,7 @@ describe('migration sobre um banco anterior à consolidação', () => {
   })
 
   it.each(['cAio@x.com', 'BIA@X.COM', 'ana@x.com'])('não cria outra conta para %s', async (email) => {
-    await api.post('/auth/register').send({ email, name: 'Nova Conta', password: 'senha-nova', role: 'CLIENT' }).expect(400)
+    await api.post('/auth/register').send({ email, name: 'Nova Conta', password: 'senha-nova', role: 'CLIENT', document: '11144477735', phone: '11987654321' }).expect(400)
   })
 
   it('cota a OS antiga e permite aceitar o orçamento da OS finalizada, sem recusar', async () => {

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { api, prisma, resetDatabase, createAdmin } from './support.js'
+import { api, prisma, resetDatabase, createAdmin, createAccountWithoutClient } from './support.js'
 
 describe('FAQ', () => {
   let admin
@@ -61,10 +61,7 @@ describe('FAQ', () => {
   ])('restringe %s %s ao ADMIN', async (method, path) => {
     await api[method](path).expect(401)
 
-    const email = `${randomUUID()}@example.com`
-    const password = randomUUID()
-    await api.post('/auth/register').send({ email, name: 'Cliente', password, role: 'CLIENT' }).expect(201)
-    const login = await api.post('/auth/login').send({ email, password }).expect(200)
-    await api[method](path).set({ Authorization: `Bearer ${login.body.access_token}` }).expect(403)
+    const { auth } = await createAccountWithoutClient()
+    await api[method](path).set(auth).expect(403)
   })
 })
