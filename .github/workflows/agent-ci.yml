@@ -1,0 +1,32 @@
+name: Agente CI
+
+on:
+  pull_request:
+    paths:
+      - "oficina-soat-ai-agent/**"
+      - ".github/workflows/agent-ci.yml"
+  push:
+    paths:
+      - "oficina-soat-ai-agent/**"
+      - ".github/workflows/agent-ci.yml"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: oficina-soat-ai-agent
+
+jobs:
+  test:
+    name: Testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: oficina-soat-ai-agent/pyproject.toml
+      - run: pip install -e '.[dev]'
+      - run: pytest
