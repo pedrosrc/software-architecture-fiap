@@ -139,11 +139,11 @@ docker push "$IMAGE"
 ```bash
 export JWT_SECRET="$(openssl rand -hex 32)"
 export SMTP_HOST="" SMTP_PORT="587" SMTP_SECURE="false" SMTP_USER="" SMTP_PASS=""
-export MP_ACCESS_TOKEN="" MP_WEBHOOK_URL="" PAYMENT_RETURN_URL=""
+export MP_ACCESS_TOKEN="" MP_WEBHOOK_URL="" PAYMENT_RETURN_URL="" PORTAL_URL=""
 export NEW_RELIC_LICENSE_KEY=""
 export DATABASE_URL="postgresql://$(terraform -chdir=infra/terraform output -raw db_user):$(jq -rn --arg v "$TF_VAR_db_password" '$v|@uri')@$(terraform -chdir=infra/terraform output -raw db_endpoint)/$(terraform -chdir=infra/terraform output -raw db_name)?sslmode=require"
 
-envsubst '$DATABASE_URL $JWT_SECRET $SMTP_HOST $SMTP_PORT $SMTP_SECURE $SMTP_USER $SMTP_PASS $MP_ACCESS_TOKEN $MP_WEBHOOK_URL $PAYMENT_RETURN_URL $NEW_RELIC_LICENSE_KEY' \
+envsubst '$DATABASE_URL $JWT_SECRET $SMTP_HOST $SMTP_PORT $SMTP_SECURE $SMTP_USER $SMTP_PASS $MP_ACCESS_TOKEN $MP_WEBHOOK_URL $PAYMENT_RETURN_URL $PORTAL_URL $NEW_RELIC_LICENSE_KEY' \
   < k8s/templates/secret.template.yaml | kubectl apply -f -
 
 kubectl create secret docker-registry regcred \
@@ -220,7 +220,7 @@ terraform -chdir=infra/terraform destroy
 | --- | --- |
 | Secrets obrigatórios | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, `DB_PASSWORD`, `JWT_SECRET`, `DOCKER_USERNAME`, `DOCKER_PASSWORD` |
 | Secrets opcionais | `SMTP_USER`, `SMTP_PASS`, `MP_ACCESS_TOKEN`, `NEW_RELIC_LICENSE_KEY` |
-| Variables | `TF_STATE_BUCKET` (obrigatória), `AWS_REGION`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `MP_WEBHOOK_URL`, `PAYMENT_RETURN_URL` |
+| Variables | `TF_STATE_BUCKET` (obrigatória), `AWS_REGION`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `MP_WEBHOOK_URL`, `PAYMENT_RETURN_URL`, `PORTAL_URL` |
 
 As credenciais do AWS Academy expiram e precisam ser atualizadas a cada sessão. Os valores padrão de `availability_zones` só valem para `us-east-1`.
 
@@ -241,8 +241,8 @@ kubectl expose pod postgres-local --port=5432
 export DATABASE_URL="postgresql://postgres:$LOCAL_DB_PASSWORD@postgres-local:5432/oficinadb"
 export JWT_SECRET="$(openssl rand -hex 32)"
 export SMTP_HOST="" SMTP_PORT="587" SMTP_SECURE="false" SMTP_USER="" SMTP_PASS=""
-export MP_ACCESS_TOKEN="" MP_WEBHOOK_URL="" PAYMENT_RETURN_URL="" NEW_RELIC_LICENSE_KEY=""
-envsubst '$DATABASE_URL $JWT_SECRET $SMTP_HOST $SMTP_PORT $SMTP_SECURE $SMTP_USER $SMTP_PASS $MP_ACCESS_TOKEN $MP_WEBHOOK_URL $PAYMENT_RETURN_URL $NEW_RELIC_LICENSE_KEY' \
+export MP_ACCESS_TOKEN="" MP_WEBHOOK_URL="" PAYMENT_RETURN_URL="" PORTAL_URL="" NEW_RELIC_LICENSE_KEY=""
+envsubst '$DATABASE_URL $JWT_SECRET $SMTP_HOST $SMTP_PORT $SMTP_SECURE $SMTP_USER $SMTP_PASS $MP_ACCESS_TOKEN $MP_WEBHOOK_URL $PAYMENT_RETURN_URL $PORTAL_URL $NEW_RELIC_LICENSE_KEY' \
   < k8s/templates/secret.template.yaml | kubectl apply -f -
 
 kubectl apply -f k8s/configmap.yaml
