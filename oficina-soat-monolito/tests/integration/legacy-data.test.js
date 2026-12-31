@@ -116,7 +116,7 @@ describe('migration sobre um banco anterior à consolidação', () => {
     ['Bia@X.com', 'senha-bia-1'],
     ['caio@x.com', 'senha-caio-1'],
   ])('não entra em outra conta com %s', async (email, password) => {
-    const response = await login(email, password).expect(400)
+    const response = await login(email, password).expect(401)
 
     expect(response.body.access_token).toBeUndefined()
   })

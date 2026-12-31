@@ -39,7 +39,7 @@ const serviceResource = { resourceId: 'string', quantity: 'positiveInteger' }
 
 export const shapes = {
   faq: { question: 'string', answer: nullable('string') },
-  login: { email: 'string', password: 'string' },
+  login: { identifier: 'string', email: 'string', password: 'string' },
   register: { ...credentials, role: 'string' },
   refresh: { refresh_token: 'string' },
   cpf: {},
