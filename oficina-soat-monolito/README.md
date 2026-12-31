@@ -307,7 +307,8 @@ Variável opcional vazia é tratada como ausente.
 
 | Rota | Acesso | Função |
 |---|---|---|
-| `POST /auth/login`, `/auth/register`, `/auth/refresh` | público | autenticação por e-mail e senha |
+| `POST /auth/login` | público | entrada por CPF ou e-mail com senha |
+| `POST /auth/register`, `/auth/refresh` | público | auto-registro e renovação de token |
 | `POST /auth/cpf` | público | token de 1 hora para cliente, por CPF |
 | `/users`, `/clients`, `/mechanics` | ver Swagger | cadastro |
 | `/resources`, `/stock-transactions`, `/inventory` | ADMIN, MECHANIC | insumos e estoque |
@@ -326,6 +327,19 @@ Variável opcional vazia é tratada como ausente.
 | `GET /health/live`, `/health/ready` | público | probes |
 
 Respostas nunca incluem o campo `password`.
+
+## Entrada com senha
+
+`POST /auth/login` recebe `identifier` e `password`. Com `@` o identificador é tratado como e-mail; caso contrário precisa ser um CPF válido, com ou sem pontuação. CNPJ não é aceito: clientes pessoa jurídica entram por e-mail. O campo `email` continua aceito como sinônimo de `identifier`.
+
+| Resposta | Quando |
+|---|---|
+| `400` | campo ausente ou identificador que não é CPF nem e-mail |
+| `401` | conta inexistente ou senha errada, com a mesma mensagem |
+| `403` | senha correta de um usuário inativo ou cadastro excluído |
+| `429` | mais de 5 tentativas no mesmo identificador em 15 minutos; `Retry-After` informa a espera |
+
+A contagem fica no banco, vale para todas as réplicas e é zerada por um acesso correto. O identificador é guardado apenas como hash SHA-256.
 
 ## Política de acesso do perfil CLIENT
 
@@ -355,7 +369,8 @@ Segurança:
 
 - **Login só por CPF é fraco.** CPF não é segredo: quem o conhece obtém um token daquele cliente.
 - Contas criadas por `/auth/register` não recebem cadastro de cliente e não há rota para vinculá-lo depois. Elas autenticam, mas não enxergam veículos, ordens nem orçamentos.
-- Sem limitação de taxa nas rotas de autenticação.
+- O limite de tentativas do login é por identificador, não por origem: não contém a tentativa de uma mesma senha em muitas contas, e quem conhece um CPF ou e-mail consegue bloquear a entrada daquela conta por 15 minutos.
+- `/auth/register`, `/auth/refresh` e `/auth/cpf` não têm limitação de taxa.
 - Erros de unicidade (CPF, VIN, placa e e-mail) revelam que o valor já está em uso.
 - O webhook não valida assinatura; ele confia apenas na consulta ao gateway.
 
