@@ -89,3 +89,5 @@ O playground não tem autenticação e usa o banco e o monolito reais do `.env`.
 ```bash
 pytest
 ```
+
+`tests/test_api_contract.py` usa as ferramentas de conta contra uma API de verdade e fica de fora do `pytest` comum. Para rodar, suba o monólito com `npm run seed:dev` num banco recém-criado (o teste altera os dados) e informe `CONTRACT_API_URL` e `CONTRACT_JWT_SECRET`, o mesmo `JWT_SECRET` da API. O CI faz isso a cada mudança no agente ou no monólito.
