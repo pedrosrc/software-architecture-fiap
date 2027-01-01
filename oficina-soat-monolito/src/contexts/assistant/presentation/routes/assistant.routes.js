@@ -42,4 +42,13 @@ router.post(
   AssistantController.proposeRefusal
 )
 
+router.get('/tools/profile', asAssistant, AssistantController.getProfile)
+router.post(
+  '/tools/profile/changes',
+  asAssistant,
+  validateBody(shapes.profileChange),
+  AssistantController.proposeProfileChange
+)
+router.post('/tools/profile/email', asAssistant, validateBody(shapes.emailChange), AssistantController.proposeEmailChange)
+
 export default router

@@ -70,3 +70,16 @@ async def propose_budget_approval(delegation_token: str, budget_id: str) -> dict
 
 async def propose_budget_refusal(delegation_token: str, budget_id: str, reason: str | None) -> dict:
     return await _propose(delegation_token, f"budgets/{quote(budget_id, safe='')}/refusal", {"reason": reason})
+
+
+async def get_profile(delegation_token: str) -> dict:
+    response = await _request("GET", "/assistant/tools/profile", delegation_token)
+    return response.json()
+
+
+async def propose_profile_change(delegation_token: str, changes: dict) -> dict:
+    return await _propose(delegation_token, "profile/changes", changes)
+
+
+async def propose_email_change(delegation_token: str, email: str) -> dict:
+    return await _propose(delegation_token, "profile/email", {"email": email})

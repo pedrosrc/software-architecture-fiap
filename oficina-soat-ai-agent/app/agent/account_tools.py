@@ -15,6 +15,16 @@ STATUS_LABELS = {
     "COMPLETED": "atendido",
     "CANCELLED": "cancelado",
 }
+ADDRESS_FIELDS = {
+    "logradouro": "street",
+    "numero": "number",
+    "complemento": "complement",
+    "bairro": "neighborhood",
+    "cidade": "city",
+    "estado": "state",
+    "cep": "zipCode",
+    "pais": "country",
+}
 NOT_SIGNED_IN = "Os dados da conta só estão disponíveis no chat do portal, com o cliente conectado."
 UNAVAILABLE = "Não foi possível consultar o sistema da oficina agora."
 
@@ -236,3 +246,76 @@ async def recusar_orcamento(orcamento_id: str, motivo: str = "") -> dict:
     return await _propose(
         lambda token: node_api_client.propose_budget_refusal(token, orcamento_id, motivo.strip() or None)
     )
+
+
+async def consultar_meus_dados() -> dict:
+    """Mostra o cadastro do cliente conectado: nome, e-mail, telefone, documento mascarado e endereço.
+
+    Returns:
+        "dados" traz o cadastro; "erro" explica por que não foi possível consultar.
+    """
+
+    async def call(token: str) -> dict:
+        profile = await node_api_client.get_profile(token)
+        address = profile["address"]
+        return {
+            "dados": {
+                "nome": profile["name"],
+                "email": profile["email"],
+                "telefone": profile["phone"],
+                "documento": f"{profile['documentType']} {profile['document']}",
+                "endereco": address and {label: address.get(field) for label, field in ADDRESS_FIELDS.items()},
+            }
+        }
+
+    return await _as_client(call)
+
+
+async def alterar_meus_dados(
+    nome: str = "",
+    telefone: str = "",
+    logradouro: str = "",
+    numero: str = "",
+    complemento: str = "",
+    bairro: str = "",
+    cidade: str = "",
+    estado: str = "",
+    cep: str = "",
+    pais: str = "",
+) -> dict:
+    """Prepara a alteração de nome, telefone ou endereço. Não altera: o cliente confirma por um botão.
+
+    Args:
+        nome: novo nome, apenas se for mudar.
+        telefone: novo telefone com DDD, apenas se for mudar.
+        logradouro: rua ou avenida, apenas se for mudar.
+        numero: número, apenas se for mudar.
+        complemento: complemento, apenas se for mudar.
+        bairro: bairro, apenas se for mudar.
+        cidade: cidade, apenas se for mudar.
+        estado: sigla do estado, apenas se for mudar.
+        cep: CEP, apenas se for mudar.
+        pais: país, apenas se for mudar.
+
+    Returns:
+        "aguardando_confirmacao" e "resumo" quando o botão foi exibido; "erro" caso contrário.
+    """
+    informed = dict(zip(ADDRESS_FIELDS, (logradouro, numero, complemento, bairro, cidade, estado, cep, pais)))
+    address = {ADDRESS_FIELDS[label]: value.strip() for label, value in informed.items() if value.strip()}
+    changes = {name: value.strip() for name, value in (("name", nome), ("phone", telefone)) if value.strip()}
+    if address:
+        changes["address"] = address
+    return await _propose(lambda token: node_api_client.propose_profile_change(token, changes))
+
+
+async def solicitar_troca_de_email(novo_email: str) -> dict:
+    """Prepara a troca do e-mail da conta. O cliente digita a senha junto ao botão e confirma pelo novo e-mail.
+
+    Args:
+        novo_email: o novo endereço informado pelo cliente.
+
+    Returns:
+        "aguardando_confirmacao" e "resumo" quando o botão foi exibido; "erro" caso contrário.
+    """
+    return await _propose(lambda token: node_api_client.propose_email_change(token, novo_email.strip()))
+
