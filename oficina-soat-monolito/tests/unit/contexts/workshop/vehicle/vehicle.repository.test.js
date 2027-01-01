@@ -8,6 +8,7 @@ jest.mock('../../../../../src/shared/database/prisma.js', () => ({
     vehicle: {
       create: jest.fn(),
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
       findMany: jest.fn(),
       update: jest.fn(),
     },
@@ -125,27 +126,27 @@ describe("VehicleRepository", () => {
   });
 
   describe("findByVin", () => {
-    it("deve chamar findUnique com o VIN e retornar um Vehicle", async () => {
+    it("busca o VIN entre os veículos ativos e retornar um Vehicle", async () => {
       const vin = '12345ABC';
       const dbRecord = { id: '1', vin };
-      prisma.vehicle.findUnique.mockResolvedValue(dbRecord);
+      prisma.vehicle.findFirst.mockResolvedValue(dbRecord);
 
       const result = await vehicleRepository.findByVin(vin);
 
-      expect(prisma.vehicle.findUnique).toHaveBeenCalledWith({ where: { vin } });
+      expect(prisma.vehicle.findFirst).toHaveBeenCalledWith({ where: { vin, deletedAt: null } });
       expect(result).toBeInstanceOf(Vehicle);
     });
   });
 
   describe("findByLicensePlate", () => {
-    it("deve chamar findUnique com a placa e retornar um Vehicle", async () => {
+    it("busca a placa entre os veículos ativos e retornar um Vehicle", async () => {
       const licensePlate = 'ABC1234';
       const dbRecord = { id: '1', licensePlate };
-      prisma.vehicle.findUnique.mockResolvedValue(dbRecord);
+      prisma.vehicle.findFirst.mockResolvedValue(dbRecord);
 
       const result = await vehicleRepository.findByLicensePlate(licensePlate);
 
-      expect(prisma.vehicle.findUnique).toHaveBeenCalledWith({ where: { licensePlate } });
+      expect(prisma.vehicle.findFirst).toHaveBeenCalledWith({ where: { licensePlate, deletedAt: null } });
       expect(result).toBeInstanceOf(Vehicle);
     });
   });

@@ -97,3 +97,38 @@ def test_tools_never_take_the_client_identity_as_argument():
     for tool in support_agent.tools:
         arguments = tool.__code__.co_varnames[: tool.__code__.co_argcount]
         assert not {"user_id", "client_id", "cliente_id", "token"} & set(arguments)
+
+
+VEHICLE = {"id": "v1", "make": "Fiat", "model": "Uno", "year": 2015, "licensePlate": "ABC1D23", "vin": "X1"}
+
+
+def test_vehicles_are_listed_with_the_delegated_token(monkeypatch):
+    requests = use_node(monkeypatch, body=[VEHICLE])
+
+    result = run_delegated(account_tools.listar_meus_veiculos)
+
+    assert str(requests[0].url) == "http://node.test/assistant/tools/vehicles"
+    assert result["veiculos"][0]["placa"] == "ABC1D23"
+
+
+@pytest.mark.parametrize(
+    "tool, arguments, path, payload",
+    [
+        (
+            account_tools.cadastrar_veiculo,
+            ("Fiat", "Uno", 2015, " ABC1D23 ", "X1"),
+            "/assistant/tools/vehicles",
+            {"make": "Fiat", "model": "Uno", "year": 2015, "licensePlate": "ABC1D23", "vin": "X1"},
+        ),
+        (account_tools.alterar_veiculo, ("v1", "", "Mobi"), "/assistant/tools/vehicles/v1/changes", {"model": "Mobi"}),
+        (account_tools.excluir_veiculo, ("v1",), "/assistant/tools/vehicles/v1/removal", {}),
+    ],
+)
+def test_vehicle_changes_are_only_proposed(monkeypatch, tool, arguments, path, payload):
+    requests = use_node(monkeypatch, 201, {"summary": "Resumo"})
+
+    result = run_delegated(tool, *arguments)
+
+    assert result == {"aguardando_confirmacao": True, "resumo": "Resumo"}
+    assert requests[0].url.path == path
+    assert json.loads(requests[0].content) == payload

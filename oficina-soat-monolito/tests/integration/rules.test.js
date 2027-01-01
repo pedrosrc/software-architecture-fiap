@@ -566,6 +566,7 @@ describe('catálogo, estoque, veículos e ordens', () => {
     await api.delete(`/services/${catalog.serviceId}`).set(admin).expect(204)
     await order().expect(400)
     await api.patch(`/services/${catalog.serviceId}/restore`).set(admin).expect(200)
+    await defineStatus(admin, orderId, 'CANCELLED').expect(200)
     await api.delete(`/vehicles/${vehicleId}`).set(admin).expect(204)
     await order().expect(400)
   })
