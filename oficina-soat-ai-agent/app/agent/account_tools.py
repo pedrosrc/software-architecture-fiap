@@ -4,7 +4,7 @@ from collections.abc import Awaitable, Callable
 import httpx
 
 from app.agent.delegation import current_delegation_token
-from app.agent.order_presenter import present_order
+from app.agent.order_presenter import present_budget, present_order
 from app.services import node_api_client
 
 logger = logging.getLogger(__name__)
@@ -196,3 +196,43 @@ async def detalhar_ordem(ordem_id: str) -> dict:
         return {"ordem": present_order(await node_api_client.get_order(token, ordem_id))}
 
     return await _as_client(call)
+
+
+async def listar_meus_orcamentos() -> dict:
+    """Lista os orçamentos do cliente conectado, com veículos, serviços, total e situação.
+
+    Returns:
+        "orcamentos" traz a lista; "pode_decidir_agora" indica os que aguardam a decisão do cliente.
+    """
+
+    async def call(token: str) -> dict:
+        return {"orcamentos": [present_budget(budget) for budget in await node_api_client.list_budgets(token)]}
+
+    return await _as_client(call)
+
+
+async def aprovar_orcamento(orcamento_id: str) -> dict:
+    """Prepara a aprovação de um orçamento. Não aprova: o cliente confirma por um botão.
+
+    Args:
+        orcamento_id: o "id" retornado por listar_meus_orcamentos.
+
+    Returns:
+        "aguardando_confirmacao" e "resumo" quando o botão foi exibido; "erro" caso contrário.
+    """
+    return await _propose(lambda token: node_api_client.propose_budget_approval(token, orcamento_id))
+
+
+async def recusar_orcamento(orcamento_id: str, motivo: str = "") -> dict:
+    """Prepara a recusa de um orçamento, que cancela os serviços. Não recusa: o cliente confirma por um botão.
+
+    Args:
+        orcamento_id: o "id" retornado por listar_meus_orcamentos.
+        motivo: o motivo, apenas se o cliente tiver informado.
+
+    Returns:
+        "aguardando_confirmacao" e "resumo" quando o botão foi exibido; "erro" caso contrário.
+    """
+    return await _propose(
+        lambda token: node_api_client.propose_budget_refusal(token, orcamento_id, motivo.strip() or None)
+    )

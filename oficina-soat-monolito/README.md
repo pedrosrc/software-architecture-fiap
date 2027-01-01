@@ -401,9 +401,13 @@ O cliente conversa com o agente (`../oficina-soat-ai-agent`) somente por esta AP
 | `GET /assistant/tools/appointments` | token delegado | agendamentos do cliente, para o agente |
 | `POST /assistant/tools/appointments/:id/cancellation` | token delegado | propõe um cancelamento |
 | `GET /assistant/tools/vehicles` | token delegado | veículos do cliente |
+| `GET /assistant/tools/budgets` | token delegado | orçamentos do cliente, com veículos e serviços |
+| `POST /assistant/tools/budgets/:id/approval`, `/refusal` | token delegado | propõe aprovar ou recusar um orçamento |
 | `GET /assistant/tools/orders`, `/:id` | token delegado | ordens do cliente, sem mecânico, insumos nem observações internas |
 | `POST /assistant/tools/vehicles`, `/:id/changes`, `/:id/removal` | token delegado | propõe cadastro, alteração ou exclusão de veículo |
 
+- O cliente só decide o próprio orçamento, pendente e com todas as ordens cobradas aguardando aprovação. Se total, ordens ou serviços mudarem antes do clique, a decisão é recusada.
+- Pedir a decisão contrária descarta a proposta anterior: nunca há botões de aprovar e recusar o mesmo orçamento ao mesmo tempo.
 - O agente recebe um token de 2 minutos que não vale nas demais rotas e não confirma ações.
 - O modelo apenas propõe alterações. A execução depende do botão do cliente, em até 10 minutos, revalida posse e regras e acontece uma única vez.
 - Toda ação proposta fica registrada em `AssistantAction`, com situação e horário da decisão. O conteúdo das mensagens não é gravado.

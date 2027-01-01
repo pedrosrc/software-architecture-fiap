@@ -33,4 +33,13 @@ router.post('/tools/vehicles/:id/removal', asAssistant, AssistantController.prop
 router.get('/tools/orders', asAssistant, AssistantController.listOrders)
 router.get('/tools/orders/:id', asAssistant, AssistantController.getOrder)
 
+router.get('/tools/budgets', asAssistant, AssistantController.listBudgets)
+router.post('/tools/budgets/:id/approval', asAssistant, AssistantController.proposeApproval)
+router.post(
+  '/tools/budgets/:id/refusal',
+  asAssistant,
+  validateBody(shapes.budgetRefusal),
+  AssistantController.proposeRefusal
+)
+
 export default router

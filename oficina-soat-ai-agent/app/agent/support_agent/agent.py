@@ -4,13 +4,16 @@ from google.genai import types
 
 from app.agent.account_tools import (
     alterar_veiculo,
+    aprovar_orcamento,
     cadastrar_veiculo,
     cancelar_agendamento,
     detalhar_ordem,
     excluir_veiculo,
-    listar_minhas_ordens,
     listar_meus_agendamentos,
+    listar_meus_orcamentos,
     listar_meus_veiculos,
+    listar_minhas_ordens,
+    recusar_orcamento,
 )
 from app.agent.instructions import SUPPORT_AGENT_INSTRUCTION
 from app.agent.tools import buscar_faq, registrar_duvida_pendente
@@ -38,6 +41,9 @@ support_agent = LlmAgent(
         excluir_veiculo,
         listar_minhas_ordens,
         detalhar_ordem,
+        listar_meus_orcamentos,
+        aprovar_orcamento,
+        recusar_orcamento,
     ],
 )
 

@@ -53,7 +53,11 @@ export class AssistantService {
 
   async propose(user, conversationId, type, input) {
     const { params, summary } = await this.actions[type].describe(input, ownerScope(user))
-    const pending = await this.actionRepository.listPending(user.id, conversationId)
+    const pending = await this.discardSuperseded(
+      type,
+      params,
+      await this.actionRepository.listPending(user.id, conversationId)
+    )
     const repeated = pending.find((action) => action.type === type && isDeepStrictEqual(action.params, params))
     if (repeated) return present(repeated)
 
@@ -67,6 +71,23 @@ export class AssistantService {
     })
     audit('proposed', action)
     return present(action)
+  }
+
+  async discardSuperseded(type, params, pending) {
+    const subjectOf = (action, actionParams) => this.actions[action].subjectOf?.(actionParams)
+    const subject = subjectOf(type, params)
+    if (!subject) return pending
+
+    const superseded = pending.filter(
+      (action) =>
+        subjectOf(action.type, action.params) === subject &&
+        !(action.type === type && isDeepStrictEqual(action.params, params))
+    )
+    for (const action of superseded) {
+      await this.actionRepository.decide(action.id, 'DISCARDED')
+      audit('superseded', action)
+    }
+    return pending.filter((action) => !superseded.includes(action))
   }
 
   async confirm(user, id) {

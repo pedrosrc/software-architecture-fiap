@@ -64,6 +64,8 @@ no `curl` abaixo ou no playground), elas respondem que os dados da conta não es
 | `listar_meus_agendamentos` | consulta os agendamentos do cliente |
 | `cancelar_agendamento` | propõe o cancelamento; só o botão do cliente executa |
 | `listar_meus_veiculos` | consulta os veículos do cliente |
+| `listar_meus_orcamentos` | consulta os orçamentos, com veículos, serviços e total |
+| `aprovar_orcamento`, `recusar_orcamento` | propõem a decisão; só o botão do cliente executa |
 | `listar_minhas_ordens`, `detalhar_ordem` | consultam as ordens, a situação em linguagem simples e o orçamento |
 | `cadastrar_veiculo`, `alterar_veiculo`, `excluir_veiculo` | propõem a mudança; só o botão do cliente executa |
 
