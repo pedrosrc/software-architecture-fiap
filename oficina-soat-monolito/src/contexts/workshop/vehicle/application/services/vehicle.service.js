@@ -83,6 +83,32 @@ export class VehicleService {
     return { vehicle };
   }
 
+  async checkCreate(input, scope) {
+    const owner = await this.clientRepository.lockOwnedByUser(scope);
+    if (!owner) return { errors: ["Cliente não encontrado"], notFound: true };
+    const data = allowedVehicleData(input, OWNER_FIELDS);
+    const validator = new VehicleValidator({ ...data, clientId: owner.id }, this.vehicleRepository, this.clientRepository);
+    const errors = await validator.validateCreate();
+    return errors.length > 0 ? { errors } : { data };
+  }
+
+  async checkUpdate(id, input, scope) {
+    const vehicle = await this.vehicleRepository.findOwned(id, scope);
+    if (!vehicle) return { errors: [NOT_FOUND], notFound: true };
+    const data = allowedVehicleData(input, OWNER_FIELDS);
+    const validator = new VehicleValidator(data, this.vehicleRepository, this.clientRepository);
+    const errors = await validator.validateUpdate(id);
+    return errors.length > 0 ? { errors } : { vehicle, data };
+  }
+
+  async checkDelete(id, scope) {
+    const vehicle = await this.vehicleRepository.findOwned(id, scope);
+    if (!vehicle) return { errors: [NOT_FOUND], notFound: true };
+    const validator = new VehicleValidator({}, this.vehicleRepository, this.clientRepository);
+    const errors = await validator.validateDelete(id);
+    return errors.length > 0 ? { errors } : { vehicle };
+  }
+
   async delete(id, scope = null) {
     const lock = (owner) => this.vehicleRepository.lockOwned(id, owner);
 

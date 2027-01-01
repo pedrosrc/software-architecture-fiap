@@ -57,7 +57,7 @@ export class VehicleValidator {
   }
 
   async validateUpdate(idVehicle) {
-    const { vin, licensePlate, clientId } = this.data;
+    const { vin, licensePlate, clientId, year } = this.data;
   
     const vehicle = await this.vehicleRepository.findById(idVehicle);
     if (!vehicle || vehicle.deletedAt) {
@@ -65,6 +65,7 @@ export class VehicleValidator {
       return this.errors;
     }
   
+    if (year !== undefined && !(year >= 1886)) this.errors.push("Ano é inválido");
     if (clientId) await this.validateClient(clientId, vehicle.id);
   
     if (vin) {
@@ -109,6 +110,13 @@ export class VehicleValidator {
     }
     if (!vehicle.deletedAt) {
       this.errors.push("Veículo não está deletado");
+      return this.errors;
+    }
+    if (await this.vehicleRepository.findByVin(vehicle.vin)) {
+      this.errors.push("VIN já existe em outro veículo");
+    }
+    if (await this.vehicleRepository.findByLicensePlate(vehicle.licensePlate)) {
+      this.errors.push("Placa já existe em outro veículo");
     }
     return this.errors;
   }
@@ -116,6 +124,9 @@ export class VehicleValidator {
   async validateDelete(idVehicle) {
     const vehicle = await this.vehicleRepository.findById(idVehicle);
     if (!vehicle) this.errors.push("Veículo não encontrado");
+    else if (!vehicle.deletedAt && (await this.vehicleRepository.hasOpenOrders(idVehicle))) {
+      this.errors.push("O veículo tem ordem de serviço em andamento e não pode ser excluído");
+    }
     return this.errors;
   }
 }

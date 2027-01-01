@@ -119,8 +119,10 @@ model Vehicle {
   make        String
   model       String
   year        Int
-  vin         String   @unique
-  licensePlate String  @unique
+  /// Único entre veículos ativos (índice parcial criado em migration)
+  vin         String
+  /// Único entre veículos ativos (índice parcial criado em migration)
+  licensePlate String
   client      Client   @relation(fields: [clientId], references: [id])
   clientId    String
   createdAt   DateTime @default(now())
