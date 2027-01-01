@@ -5,12 +5,14 @@ import { rethrowConflict } from '../../../../../shared/database/conflict.js'
 
 const faqService = new FaqService(new FaqRepository())
 
+const present = (faq, indexed) => (indexed === false ? { ...faq, indexed } : faq)
+
 export class FaqController {
   static async create(req, res) {
     try {
-      const { errors, faq } = await faqService.create(req.body)
+      const { errors, faq, indexed } = await faqService.create(req.body)
       if (errors) return res.status(400).json({ error: errors })
-      return res.status(201).json(faq)
+      return res.status(201).json(present(faq, indexed))
     } catch (error) {
       rethrowConflict(error)
       logger.error(error)
@@ -44,9 +46,9 @@ export class FaqController {
 
   static async update(req, res) {
     try {
-      const { errors, faq } = await faqService.update(req.params.id, req.body)
+      const { errors, faq, indexed } = await faqService.update(req.params.id, req.body)
       if (errors) return res.status(400).json({ error: errors })
-      return res.status(200).json(faq)
+      return res.status(200).json(present(faq, indexed))
     } catch (error) {
       rethrowConflict(error)
       logger.error(error)
@@ -56,8 +58,8 @@ export class FaqController {
 
   static async delete(req, res) {
     try {
-      const { errors } = await faqService.delete(req.params.id)
-      if (errors) return res.status(400).json({ error: errors })
+      const { errors, unavailable } = await faqService.delete(req.params.id)
+      if (errors) return res.status(unavailable ? 503 : 400).json({ error: errors })
       return res.sendStatus(204)
     } catch (error) {
       rethrowConflict(error)

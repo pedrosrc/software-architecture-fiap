@@ -30,7 +30,7 @@
  *                 example: "De segunda a sexta, das 8h às 18h."
  *     responses:
  *       201:
- *         description: FAQ created; PENDING without answer, ANSWERED with one
+ *         description: FAQ created; PENDING without answer, ANSWERED with one. Carries indexed=false when the assistant could not be updated
  *       400:
  *         description: Invalid data
  *       401:

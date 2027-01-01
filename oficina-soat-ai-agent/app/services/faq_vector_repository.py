@@ -26,6 +26,13 @@ async def delete(faq_id: str) -> bool:
         return cursor.rowcount > 0
 
 
+async def find_by_ids(faq_ids: list[str]) -> list[dict]:
+    async with vector_connection() as connection:
+        async with connection.cursor(row_factory=dict_row) as cursor:
+            await cursor.execute("SELECT faq_id, answer FROM faq_embeddings WHERE faq_id = ANY(%s)", (faq_ids,))
+            return await cursor.fetchall()
+
+
 async def search_similar(embedding: list[float], max_distance: float, limit: int = 3) -> list[dict]:
     async with vector_connection() as connection:
         async with connection.cursor(row_factory=dict_row) as cursor:

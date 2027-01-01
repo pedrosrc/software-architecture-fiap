@@ -73,7 +73,13 @@ no `curl` abaixo ou no playground), elas respondem que os dados da conta não es
 
 No monolito, configure `AI_AGENT_URL` e `AI_AGENT_API_KEY` (o mesmo valor de `INTERNAL_API_KEY`).
 
-O monolito ainda não chama as rotas de indexação. Até isso existir, indexe e remova as FAQs manualmente.
+Quando o agente registra uma dúvida, a sessão guarda o id dela. Antes de responder cada nova mensagem do mesmo
+cliente, o agente procura a resposta da equipe e, se ainda não houver, pergunta ao modelo qual das FAQs
+parecidas responde à dúvida. A resposta encontrada abre a mensagem seguinte, uma única vez. Reiniciar a API
+perde esse acompanhamento, como o restante do histórico.
+
+O monolito indexa a FAQ no agente ao respondê-la ou editá-la e a remove ao excluí-la ou reabri-la. As FAQs
+criadas pela seed não passam pela API: salve-as de novo no painel para indexá-las.
 
 ## 2. Playground do ADK
 
