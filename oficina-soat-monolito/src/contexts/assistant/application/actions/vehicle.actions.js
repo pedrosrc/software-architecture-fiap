@@ -1,20 +1,13 @@
-import { BusinessError } from '../../../../shared/errors/business-error.js'
+import { ActionError } from './action-error.js'
 import { ACTIVE_STATUSES } from '../../../workshop/appointment/domain/constants/appointment.constants.js'
 import { describeInstant } from '../describe-instant.js'
 
 const FIELD_LABELS = { make: 'marca', model: 'modelo', year: 'ano', licensePlate: 'placa', vin: 'chassi' }
 const NOTHING_TO_CHANGE = 'Informe o que deve ser alterado no veículo'
 
-export class VehicleActionError extends BusinessError {
-  constructor(errors, status = 400) {
-    super(errors)
-    this.status = status
-  }
-}
-
 async function succeed(operation) {
   const result = await operation
-  if (result.errors?.length) throw new VehicleActionError(result.errors, result.notFound ? 404 : 400)
+  if (result.errors?.length) throw new ActionError(result.errors, result.notFound ? 404 : 400)
   return result
 }
 
@@ -41,7 +34,7 @@ const updateVehicleAction = (vehicleService) => ({
     const described = Object.entries(changes).map(
       ([field, value]) => `${FIELD_LABELS[field]} de ${vehicle[field]} para ${value}`
     )
-    if (described.length === 0) throw new VehicleActionError(NOTHING_TO_CHANGE)
+    if (described.length === 0) throw new ActionError(NOTHING_TO_CHANGE)
 
     return {
       params: { vehicleId: vehicle.id, changes },

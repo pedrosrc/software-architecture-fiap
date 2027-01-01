@@ -281,3 +281,59 @@
  *       409:
  *         description: Not awaiting a decision.
  */
+
+/**
+ * @swagger
+ * /assistant/tools/profile:
+ *   get:
+ *     summary: Profile of the delegating client, with the document masked
+ *     tags: [Assistant]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Profile.
+ */
+
+/**
+ * @swagger
+ * /assistant/tools/profile/changes:
+ *   post:
+ *     summary: Propose changes to name, phone or address
+ *     tags: [Assistant]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       201:
+ *         description: Action awaiting confirmation.
+ *       400:
+ *         description: Invalid data.
+ */
+
+/**
+ * @swagger
+ * /assistant/tools/profile/email:
+ *   post:
+ *     summary: Propose an e-mail change, confirmed with the password
+ *     tags: [Assistant]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       201:
+ *         description: Action awaiting confirmation.
+ *       400:
+ *         description: Invalid data.
+ */
+
+/**
+ * @swagger
+ * /auth/email/confirm:
+ *   post:
+ *     summary: Confirm an e-mail change with the token sent to the new address
+ *     tags: [Assistant]
+ *     responses:
+ *       204:
+ *         description: E-mail changed.
+ *       400:
+ *         description: Invalid or expired link.
+ */

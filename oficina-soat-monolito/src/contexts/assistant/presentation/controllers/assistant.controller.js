@@ -6,7 +6,7 @@ import { AssistantError } from '../../domain/assistant.error.js'
 import { MESSAGES } from '../../domain/assistant.constants.js'
 import logger from '../../../../shared/observability/logger.js'
 
-const { assistantService, appointmentService, vehicleService, orderQuery, budgetService } = createAssistant()
+const { assistantService, appointmentService, vehicleService, orderQuery, budgetService, clientRepository } = createAssistant()
 
 const handle = (status, action) => async (req, res) => {
   try {
@@ -67,18 +67,38 @@ async function listBudgets(req) {
   return budgets
 }
 
+const lastDigits = (document) => `final ${document.slice(-3)}`
+
+async function getProfile(req) {
+  const client = await clientRepository.findByUserId(req.user.id)
+  if (!client || client.deletedAt) throw new AssistantError(MESSAGES.PROFILE_NOT_FOUND, 404)
+  logRead(req, 'profile')
+  const { street, number, complement, neighborhood, city, state, zipCode, country } = client.address ?? {}
+  return {
+    name: client.user.name,
+    email: client.user.email,
+    phone: client.phone,
+    documentType: client.documentType,
+    document: lastDigits(client.document),
+    address: client.address && { street, number, complement, neighborhood, city, state, zipCode, country },
+  }
+}
+
 const propose = (type, input) =>
   handle(201, (req) => assistantService.propose(req.user, req.token.conversationId, type, input(req)))
 
 export const AssistantController = {
   chat: handle(200, (req) => assistantService.chat(req.user, req.body)),
-  confirm: handle(200, (req) => assistantService.confirm(req.user, req.params.id)),
+  confirm: handle(200, (req) => assistantService.confirm(req.user, req.params.id, req.body)),
   discard: handle(200, (req) => assistantService.discard(req.user, req.params.id)),
   listAppointments: handle(200, listAppointments),
   listVehicles: handle(200, listVehicles),
   listOrders: handle(200, listOrders),
   getOrder: handle(200, getOrder),
   listBudgets: handle(200, listBudgets),
+  getProfile: handle(200, getProfile),
+  proposeProfileChange: propose('UPDATE_PROFILE', (req) => req.body),
+  proposeEmailChange: propose('CHANGE_EMAIL', (req) => req.body),
   proposeApproval: propose('ACCEPT_BUDGET', (req) => ({ budgetId: req.params.id })),
   proposeRefusal: propose('REFUSE_BUDGET', (req) => ({ budgetId: req.params.id, reason: req.body.reason })),
   proposeCancellation: propose('CANCEL_APPOINTMENT', (req) => ({
