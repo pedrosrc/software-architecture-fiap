@@ -211,3 +211,46 @@ def test_budget_decisions_are_only_proposed(monkeypatch, tool, arguments, path, 
     assert result == {"aguardando_confirmacao": True, "resumo": "Resumo"}
     assert requests[0].url.path == path
     assert json.loads(requests[0].content) == payload
+
+
+PROFILE = {
+    "name": "Ana Souza",
+    "email": "ana@example.com",
+    "phone": "11987654321",
+    "documentType": "CPF",
+    "document": "final 123",
+    "address": {"street": "Rua A", "number": "10", "city": "São Paulo"},
+}
+
+
+def test_profile_is_described_with_the_document_masked(monkeypatch):
+    use_node(monkeypatch, body=PROFILE)
+
+    data = run_delegated(account_tools.consultar_meus_dados)["dados"]
+
+    assert data["documento"] == "CPF final 123"
+    assert data["endereco"]["logradouro"] == "Rua A"
+
+
+def test_profile_changes_send_only_what_was_informed(monkeypatch):
+    requests = use_node(monkeypatch, 201, {"summary": "Resumo"})
+
+    async def change():
+        with delegated_to("delegated-token"):
+            return await account_tools.alterar_meus_dados(telefone=" 11912345678 ", numero="22", cep="01000-000")
+
+    assert asyncio.run(change())["aguardando_confirmacao"] is True
+    assert requests[0].url.path == "/assistant/tools/profile/changes"
+    assert json.loads(requests[0].content) == {
+        "phone": "11912345678",
+        "address": {"number": "22", "zipCode": "01000-000"},
+    }
+
+
+def test_email_change_never_carries_a_password(monkeypatch):
+    requests = use_node(monkeypatch, 201, {"summary": "Resumo"})
+
+    run_delegated(account_tools.solicitar_troca_de_email, " nova@example.com ")
+
+    assert json.loads(requests[0].content) == {"email": "nova@example.com"}
+    assert account_tools.solicitar_troca_de_email.__code__.co_argcount == 1
