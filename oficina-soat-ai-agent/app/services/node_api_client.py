@@ -57,3 +57,16 @@ async def list_orders(delegation_token: str) -> list[dict]:
 async def get_order(delegation_token: str, order_id: str) -> dict:
     response = await _request("GET", f"/assistant/tools/orders/{quote(order_id, safe='')}", delegation_token)
     return response.json()
+
+
+async def list_budgets(delegation_token: str) -> list[dict]:
+    response = await _request("GET", "/assistant/tools/budgets", delegation_token)
+    return response.json()
+
+
+async def propose_budget_approval(delegation_token: str, budget_id: str) -> dict:
+    return await _propose(delegation_token, f"budgets/{quote(budget_id, safe='')}/approval")
+
+
+async def propose_budget_refusal(delegation_token: str, budget_id: str, reason: str | None) -> dict:
+    return await _propose(delegation_token, f"budgets/{quote(budget_id, safe='')}/refusal", {"reason": reason})

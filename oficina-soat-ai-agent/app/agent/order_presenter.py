@@ -11,14 +11,14 @@ BUDGET_STATUS = {"PENDING": "aguardando decisão", "ACCEPTED": "aprovado", "REFU
 PAYMENT_STATUS = {"PENDING": "pagamento pendente", "APPROVED": "pago", "REJECTED": "pagamento recusado"}
 
 
-def _money(value: float) -> str:
+def money(value: float) -> str:
     return f"R$ {value:,.2f}".translate(str.maketrans(",.", ".,"))
 
 
 def _budget(budget: dict | None) -> dict | None:
     if budget is None:
         return None
-    described = {"situacao": BUDGET_STATUS.get(budget["status"], budget["status"]), "total": _money(budget["total"])}
+    described = {"situacao": BUDGET_STATUS.get(budget["status"], budget["status"]), "total": money(budget["total"])}
     if budget["orderCount"] > 1:
         described["observacao"] = f"o total é de um orçamento com {budget['orderCount']} ordens de serviço"
     if budget["paymentStatus"]:
@@ -42,3 +42,20 @@ def present_order(order: dict) -> dict:
             for step in order["history"]
         ]
     return described
+
+
+def present_budget(budget: dict) -> dict:
+    return {
+        "id": budget["id"],
+        "situacao": BUDGET_STATUS.get(budget["status"], budget["status"]),
+        "total": money(budget["total"]),
+        "pode_decidir_agora": budget["awaitingDecision"],
+        "itens": [
+            {
+                "veiculo": "{make} {model}, placa {licensePlate}".format(**order["vehicle"]),
+                "pedido": order["description"],
+                "servicos": order["services"],
+            }
+            for order in budget["orders"]
+        ],
+    }
