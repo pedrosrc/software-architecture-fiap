@@ -5,10 +5,14 @@ on:
     paths:
       - "oficina-soat-ai-agent/**"
       - ".github/workflows/agent-ci.yml"
+      - "oficina-soat-monolito/src/**"
+      - "oficina-soat-monolito/prisma/**"
   push:
     paths:
       - "oficina-soat-ai-agent/**"
       - ".github/workflows/agent-ci.yml"
+      - "oficina-soat-monolito/src/**"
+      - "oficina-soat-monolito/prisma/**"
 
 permissions:
   contents: read
@@ -30,3 +34,53 @@ jobs:
           cache-dependency-path: oficina-soat-ai-agent/pyproject.toml
       - run: pip install -e '.[dev]'
       - run: pytest
+
+  contract:
+    name: Contrato com a API
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: oficina
+          POSTGRES_PASSWORD: oficina
+          POSTGRES_DB: oficina_soat
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U oficina"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://oficina:oficina@127.0.0.1:5432/oficina_soat
+      JWT_SECRET: segredo-apenas-do-teste-de-contrato
+      PORT: 3210
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: oficina-soat-monolito/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: oficina-soat-ai-agent/pyproject.toml
+      - name: Subir a API com os dados de desenvolvimento
+        working-directory: oficina-soat-monolito
+        run: |
+          npm ci
+          npx prisma generate
+          npx prisma migrate deploy
+          npm run seed:dev
+          node index.js > /tmp/api.log 2>&1 &
+          timeout 60 bash -c 'until curl -s -o /dev/null http://127.0.0.1:3210; do sleep 1; done'
+      - run: pip install -e '.[dev]'
+      - run: pytest tests/test_api_contract.py
+        env:
+          CONTRACT_API_URL: http://127.0.0.1:3210
+          CONTRACT_JWT_SECRET: ${{ env.JWT_SECRET }}
+      - if: failure()
+        run: cat /tmp/api.log
