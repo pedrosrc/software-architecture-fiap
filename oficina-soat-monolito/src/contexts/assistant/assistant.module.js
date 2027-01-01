@@ -1,17 +1,25 @@
 import { AssistantService } from './application/assistant.service.js'
 import { cancelAppointmentAction } from './application/actions/cancel-appointment.action.js'
+import { vehicleActions } from './application/actions/vehicle.actions.js'
 import { AssistantActionRepository } from './infra/prisma/assistant-action.repository.js'
 import { AgentClient } from './infra/http/agent.client.js'
 import { LoginThrottleRepository } from '../identity/auth/infra/prisma/login-throttle.repository.js'
 import { createAppointmentService } from '../workshop/appointment/appointment.module.js'
+import { VehicleService } from '../workshop/vehicle/application/services/vehicle.service.js'
+import { VehicleRepository } from '../workshop/vehicle/infra/prisma/vehicle.repository.js'
+import { ClientRepository } from '../identity/client/infra/prisma/client.repository.js'
 
 export function createAssistant() {
   const appointmentService = createAppointmentService()
+  const vehicleService = new VehicleService(new VehicleRepository(), new ClientRepository())
   const assistantService = new AssistantService({
     actionRepository: new AssistantActionRepository(),
     throttleRepository: new LoginThrottleRepository(),
     agentClient: new AgentClient(),
-    actions: { CANCEL_APPOINTMENT: cancelAppointmentAction(appointmentService) },
+    actions: {
+      CANCEL_APPOINTMENT: cancelAppointmentAction(appointmentService),
+      ...vehicleActions(vehicleService, appointmentService),
+    },
   })
-  return { assistantService, appointmentService }
+  return { assistantService, appointmentService, vehicleService }
 }

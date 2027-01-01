@@ -1,5 +1,6 @@
 import prisma from "../../../../../shared/database/prisma.js";
 import { ownedByClient } from '../../../../../shared/auth/ownership.js';
+import { finishedStatuses } from '../../../service_order/domain/constants/service_order.constants.js';
 import { Vehicle } from "../../domain/entities/vehicle.entity.js";
 
 export class VehicleRepository {
@@ -14,13 +15,13 @@ export class VehicleRepository {
   }
 
   async findOwned(id, scope) {
-    const vehicle = await prisma.vehicle.findFirst({ where: { id, ...ownedByClient(scope) } });
+    const vehicle = await prisma.vehicle.findFirst({ where: { id, deletedAt: null, ...ownedByClient(scope) } });
     return vehicle ? new Vehicle(vehicle) : null;
   }
 
   async lockOwned(id, scope) {
     const { count } = await prisma.vehicle.updateMany({
-      where: { id, ...ownedByClient(scope) },
+      where: { id, ...(scope && { deletedAt: null }), ...ownedByClient(scope) },
       data: { updatedAt: new Date() },
     });
     return count === 1;
@@ -65,13 +66,20 @@ export class VehicleRepository {
     });
   }
 
+  async hasOpenOrders(vehicleId) {
+    const count = await prisma.service_Order.count({
+      where: { vehicleId, deletedAt: null, status: { none: { status: { in: finishedStatuses } } } },
+    });
+    return count > 0;
+  }
+
   async findByVin(vin) {
-    const vehicle = await prisma.vehicle.findUnique({ where: { vin } });
+    const vehicle = await prisma.vehicle.findFirst({ where: { vin, deletedAt: null } });
     return vehicle ? new Vehicle(vehicle) : null;
   }
 
   async findByLicensePlate(licensePlate) {
-    const vehicle = await prisma.vehicle.findUnique({ where: { licensePlate } });
+    const vehicle = await prisma.vehicle.findFirst({ where: { licensePlate, deletedAt: null } });
     return vehicle ? new Vehicle(vehicle) : null;
   }
 

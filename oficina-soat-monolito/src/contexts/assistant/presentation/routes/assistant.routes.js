@@ -20,4 +20,14 @@ router.post(
   AssistantController.proposeCancellation
 )
 
+router.get('/tools/vehicles', asAssistant, AssistantController.listVehicles)
+router.post('/tools/vehicles', asAssistant, validateBody(shapes.vehicle), AssistantController.proposeVehicle)
+router.post(
+  '/tools/vehicles/:id/changes',
+  asAssistant,
+  validateBody(shapes.vehicle),
+  AssistantController.proposeVehicleChange
+)
+router.post('/tools/vehicles/:id/removal', asAssistant, AssistantController.proposeVehicleRemoval)
+
 export default router

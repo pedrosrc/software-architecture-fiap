@@ -2,6 +2,7 @@ import { VehicleValidator } from '../../../../../src/contexts/workshop/vehicle/a
 
 const makeVehicleRepo = (overrides = {}) => ({
   findById: jest.fn().mockResolvedValue({ id: 'v1' }),
+  hasOpenOrders: jest.fn().mockResolvedValue(false),
   findByVin: jest.fn().mockResolvedValue(null),
   findByLicensePlate: jest.fn().mockResolvedValue(null),
   findByClientId: jest.fn().mockResolvedValue([]),
@@ -192,6 +193,12 @@ describe('VehicleValidator', () => {
     it('retorna vazio quando veículo existe', async () => {
       const v = new VehicleValidator({}, makeVehicleRepo(), makeClientRepo());
       expect(await v.validateDelete('v1')).toEqual([]);
+    });
+
+    it('recusa veículo com ordem em andamento', async () => {
+      const vRepo = makeVehicleRepo({ hasOpenOrders: jest.fn().mockResolvedValue(true) });
+      const v = new VehicleValidator({}, vRepo, makeClientRepo());
+      expect(await v.validateDelete('v1')).toEqual([expect.stringContaining('ordem de serviço em andamento')]);
     });
 
     it('erro se veículo não encontrado', async () => {

@@ -63,6 +63,8 @@ no `curl` abaixo ou no playground), elas respondem que os dados da conta não es
 | --- | --- |
 | `listar_meus_agendamentos` | consulta os agendamentos do cliente |
 | `cancelar_agendamento` | propõe o cancelamento; só o botão do cliente executa |
+| `listar_meus_veiculos` | consulta os veículos do cliente |
+| `cadastrar_veiculo`, `alterar_veiculo`, `excluir_veiculo` | propõem a mudança; só o botão do cliente executa |
 
 No monolito, configure `AI_AGENT_URL` e `AI_AGENT_API_KEY` (o mesmo valor de `INTERNAL_API_KEY`).
 

@@ -108,7 +108,7 @@ async function ensureClient({ name, email, document, documentType = 'CPF', phone
 }
 
 async function ensureVehicle(clientId, { removed, ...vehicle }) {
-  const existing = await vehicles.findByLicensePlate(vehicle.licensePlate)
+  const existing = await prisma.vehicle.findFirst({ where: { licensePlate: vehicle.licensePlate } })
   if (existing) return existing.id
 
   return runInTransaction(async () => {
@@ -212,7 +212,7 @@ function slotFrom(daysAhead, position) {
 }
 
 async function ensureAppointment({ plate, services: keys, status, daysAhead, slot, notes, reason }, serviceIds) {
-  const vehicle = await prisma.vehicle.findUniqueOrThrow({ where: { licensePlate: plate }, include: { client: true } })
+  const vehicle = await prisma.vehicle.findFirstOrThrow({ where: { licensePlate: plate, deletedAt: null }, include: { client: true } })
   if (await prisma.appointment.findFirst({ where: { vehicleId: vehicle.id } })) return
 
   const appointments = createAppointmentService()

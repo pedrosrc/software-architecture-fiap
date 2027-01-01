@@ -189,7 +189,7 @@ describe.each(Object.keys(logins))('posse do perfil CLIENT com entrada por %s', 
     expect(stored).toMatchObject({ clientId: owner.clientId, model: 'Voyage', deletedAt: null, serviceOrders: [] })
 
     await api.delete(`/vehicles/${created.body.id}`).set(auth).expect(204)
-    await api.patch(`/vehicles/${created.body.id}`).set(auth).send({ model: 'Gol' }).expect(400)
+    await api.patch(`/vehicles/${created.body.id}`).set(auth).send({ model: 'Gol' }).expect(404)
     await api.patch(`/vehicles/${created.body.id}/restore`).set(auth).expect(403)
     await api.patch(`/vehicles/${created.body.id}/restore`).set(admin).expect(200)
   })

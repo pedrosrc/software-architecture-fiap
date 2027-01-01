@@ -22,7 +22,28 @@ async def list_appointments(delegation_token: str) -> list[dict]:
     return response.json()
 
 
-async def propose_cancellation(delegation_token: str, appointment_id: str, reason: str | None) -> dict:
-    path = f"/assistant/tools/appointments/{quote(appointment_id, safe='')}/cancellation"
-    response = await _request("POST", path, delegation_token, json={"reason": reason})
+async def _propose(delegation_token: str, path: str, payload: dict | None = None) -> dict:
+    response = await _request("POST", f"/assistant/tools/{path}", delegation_token, json=payload or {})
     return response.json()
+
+
+async def propose_cancellation(delegation_token: str, appointment_id: str, reason: str | None) -> dict:
+    path = f"appointments/{quote(appointment_id, safe='')}/cancellation"
+    return await _propose(delegation_token, path, {"reason": reason})
+
+
+async def list_vehicles(delegation_token: str) -> list[dict]:
+    response = await _request("GET", "/assistant/tools/vehicles", delegation_token)
+    return response.json()
+
+
+async def propose_vehicle(delegation_token: str, vehicle: dict) -> dict:
+    return await _propose(delegation_token, "vehicles", vehicle)
+
+
+async def propose_vehicle_change(delegation_token: str, vehicle_id: str, changes: dict) -> dict:
+    return await _propose(delegation_token, f"vehicles/{quote(vehicle_id, safe='')}/changes", changes)
+
+
+async def propose_vehicle_removal(delegation_token: str, vehicle_id: str) -> dict:
+    return await _propose(delegation_token, f"vehicles/{quote(vehicle_id, safe='')}/removal")
