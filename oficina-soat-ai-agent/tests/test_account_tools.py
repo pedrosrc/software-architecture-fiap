@@ -132,3 +132,40 @@ def test_vehicle_changes_are_only_proposed(monkeypatch, tool, arguments, path, p
     assert result == {"aguardando_confirmacao": True, "resumo": "Resumo"}
     assert requests[0].url.path == path
     assert json.loads(requests[0].content) == payload
+
+
+ORDER = {
+    "id": "o1",
+    "description": "Barulho no freio",
+    "openedAt": "segunda-feira, 05/01/2027, 09:00",
+    "status": "WAITING_APPROVAL",
+    "vehicle": {"make": "Fiat", "model": "Uno", "licensePlate": "ABC1D23"},
+    "services": ["Revisão de freios"],
+    "budget": {"status": "PENDING", "total": 1234.5, "orderCount": 2, "paymentStatus": None},
+}
+
+
+def test_orders_are_described_in_plain_language(monkeypatch):
+    requests = use_node(monkeypatch, body=[ORDER])
+
+    order = run_delegated(account_tools.listar_minhas_ordens)["ordens"][0]
+
+    assert str(requests[0].url) == "http://node.test/assistant/tools/orders"
+    assert order["situacao"].startswith("aguardando a aprovação do orçamento")
+    assert order["orcamento"] == {
+        "situacao": "aguardando decisão",
+        "total": "R$ 1.234,50",
+        "observacao": "o total é de um orçamento com 2 ordens de serviço",
+    }
+    assert "historico" not in order
+
+
+def test_order_details_include_the_steps(monkeypatch):
+    history = [{"status": "RECEIVED", "at": "ontem"}]
+    requests = use_node(monkeypatch, body={**ORDER, "budget": None, "history": history})
+
+    order = run_delegated(account_tools.detalhar_ordem, "../faqs")["ordem"]
+
+    assert requests[0].url.raw_path == b"/assistant/tools/orders/..%2Ffaqs"
+    assert order["historico"] == [{"quando": "ontem", "etapa": "recebida"}]
+    assert order["orcamento"] is None

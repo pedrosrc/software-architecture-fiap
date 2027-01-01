@@ -401,6 +401,7 @@ O cliente conversa com o agente (`../oficina-soat-ai-agent`) somente por esta AP
 | `GET /assistant/tools/appointments` | token delegado | agendamentos do cliente, para o agente |
 | `POST /assistant/tools/appointments/:id/cancellation` | token delegado | propõe um cancelamento |
 | `GET /assistant/tools/vehicles` | token delegado | veículos do cliente |
+| `GET /assistant/tools/orders`, `/:id` | token delegado | ordens do cliente, sem mecânico, insumos nem observações internas |
 | `POST /assistant/tools/vehicles`, `/:id/changes`, `/:id/removal` | token delegado | propõe cadastro, alteração ou exclusão de veículo |
 
 - O agente recebe um token de 2 minutos que não vale nas demais rotas e não confirma ações.

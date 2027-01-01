@@ -4,6 +4,7 @@ from collections.abc import Awaitable, Callable
 import httpx
 
 from app.agent.delegation import current_delegation_token
+from app.agent.order_presenter import present_order
 from app.services import node_api_client
 
 logger = logging.getLogger(__name__)
@@ -166,3 +167,32 @@ async def excluir_veiculo(veiculo_id: str) -> dict:
         "aguardando_confirmacao" e "resumo" quando o botão foi exibido; "erro" caso contrário.
     """
     return await _propose(lambda token: node_api_client.propose_vehicle_removal(token, veiculo_id))
+
+
+async def listar_minhas_ordens() -> dict:
+    """Lista as ordens de serviço do cliente conectado, com situação, serviços e orçamento.
+
+    Returns:
+        "ordens" traz a lista, com as em andamento primeiro; "erro" explica por que não foi possível consultar.
+    """
+
+    async def call(token: str) -> dict:
+        return {"ordens": [present_order(order) for order in await node_api_client.list_orders(token)]}
+
+    return await _as_client(call)
+
+
+async def detalhar_ordem(ordem_id: str) -> dict:
+    """Mostra uma ordem de serviço do cliente, incluindo as etapas por que ela passou.
+
+    Args:
+        ordem_id: o "id" retornado por listar_minhas_ordens.
+
+    Returns:
+        "ordem" traz os dados; "erro" explica por que não foi possível consultar.
+    """
+
+    async def call(token: str) -> dict:
+        return {"ordem": present_order(await node_api_client.get_order(token, ordem_id))}
+
+    return await _as_client(call)

@@ -30,4 +30,7 @@ router.post(
 )
 router.post('/tools/vehicles/:id/removal', asAssistant, AssistantController.proposeVehicleRemoval)
 
+router.get('/tools/orders', asAssistant, AssistantController.listOrders)
+router.get('/tools/orders/:id', asAssistant, AssistantController.getOrder)
+
 export default router
