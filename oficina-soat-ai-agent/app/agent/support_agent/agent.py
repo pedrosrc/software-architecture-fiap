@@ -3,10 +3,12 @@ from google.adk.models import Gemini
 from google.genai import types
 
 from app.agent.account_tools import (
+    alterar_meus_dados,
     alterar_veiculo,
     aprovar_orcamento,
     cadastrar_veiculo,
     cancelar_agendamento,
+    consultar_meus_dados,
     detalhar_ordem,
     excluir_veiculo,
     listar_meus_agendamentos,
@@ -14,6 +16,7 @@ from app.agent.account_tools import (
     listar_meus_veiculos,
     listar_minhas_ordens,
     recusar_orcamento,
+    solicitar_troca_de_email,
 )
 from app.agent.instructions import SUPPORT_AGENT_INSTRUCTION
 from app.agent.tools import buscar_faq, registrar_duvida_pendente
@@ -44,6 +47,9 @@ support_agent = LlmAgent(
         listar_meus_orcamentos,
         aprovar_orcamento,
         recusar_orcamento,
+        consultar_meus_dados,
+        alterar_meus_dados,
+        solicitar_troca_de_email,
     ],
 )
 
