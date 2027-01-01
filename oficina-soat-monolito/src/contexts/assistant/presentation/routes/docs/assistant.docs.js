@@ -119,3 +119,72 @@
  *       409:
  *         description: Not cancellable.
  */
+
+/**
+ * @swagger
+ * /assistant/tools/vehicles:
+ *   get:
+ *     summary: Vehicles of the delegating client
+ *     tags: [Assistant]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Vehicles.
+ *   post:
+ *     summary: Propose a new vehicle, without creating it
+ *     tags: [Assistant]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       201:
+ *         description: Action awaiting confirmation.
+ *       400:
+ *         description: Invalid data.
+ */
+
+/**
+ * @swagger
+ * /assistant/tools/vehicles/{id}/changes:
+ *   post:
+ *     summary: Propose changes to a vehicle, without applying them
+ *     tags: [Assistant]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       201:
+ *         description: Action awaiting confirmation.
+ *       400:
+ *         description: Invalid data.
+ *       404:
+ *         description: Not found.
+ */
+
+/**
+ * @swagger
+ * /assistant/tools/vehicles/{id}/removal:
+ *   post:
+ *     summary: Propose removing a vehicle, without removing it
+ *     tags: [Assistant]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       201:
+ *         description: Action awaiting confirmation.
+ *       400:
+ *         description: Vehicle has an open service order.
+ *       404:
+ *         description: Not found.
+ */
