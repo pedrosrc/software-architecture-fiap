@@ -169,3 +169,45 @@ def test_order_details_include_the_steps(monkeypatch):
     assert requests[0].url.raw_path == b"/assistant/tools/orders/..%2Ffaqs"
     assert order["historico"] == [{"quando": "ontem", "etapa": "recebida"}]
     assert order["orcamento"] is None
+
+
+BUDGET = {
+    "id": "p1",
+    "status": "PENDING",
+    "total": 340,
+    "awaitingDecision": True,
+    "orders": [
+        {
+            "description": "Barulho no freio",
+            "vehicle": {"make": "Fiat", "model": "Uno", "licensePlate": "ABC1D23"},
+            "services": ["Revisão de freios"],
+        }
+    ],
+}
+
+
+def test_budgets_are_listed_with_their_items(monkeypatch):
+    use_node(monkeypatch, body=[BUDGET])
+
+    budget = run_delegated(account_tools.listar_meus_orcamentos)["orcamentos"][0]
+
+    assert budget["total"] == "R$ 340,00"
+    assert budget["pode_decidir_agora"] is True
+    assert budget["itens"][0]["servicos"] == ["Revisão de freios"]
+
+
+@pytest.mark.parametrize(
+    "tool, arguments, path, payload",
+    [
+        (account_tools.aprovar_orcamento, ("p1",), "/assistant/tools/budgets/p1/approval", {}),
+        (account_tools.recusar_orcamento, ("p1", " caro "), "/assistant/tools/budgets/p1/refusal", {"reason": "caro"}),
+    ],
+)
+def test_budget_decisions_are_only_proposed(monkeypatch, tool, arguments, path, payload):
+    requests = use_node(monkeypatch, 201, {"summary": "Resumo"})
+
+    result = run_delegated(tool, *arguments)
+
+    assert result == {"aguardando_confirmacao": True, "resumo": "Resumo"}
+    assert requests[0].url.path == path
+    assert json.loads(requests[0].content) == payload
