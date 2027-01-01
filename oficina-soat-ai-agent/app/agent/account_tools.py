@@ -64,6 +64,20 @@ async def listar_meus_agendamentos() -> dict:
     return await _as_client(call)
 
 
+async def _propose(call: Callable[[str], Awaitable[dict]]) -> dict:
+    async def propose(token: str) -> dict:
+        action = await call(token)
+        return {"aguardando_confirmacao": True, "resumo": action["summary"]}
+
+    return await _as_client(propose)
+
+
+def _vehicle_fields(marca: str, modelo: str, ano: int, placa: str, chassi: str) -> dict:
+    fields = {"make": marca, "model": modelo, "year": ano, "licensePlate": placa, "vin": chassi}
+    cleaned = {name: value.strip() if isinstance(value, str) else value for name, value in fields.items()}
+    return {name: value for name, value in cleaned.items() if value}
+
+
 async def cancelar_agendamento(agendamento_id: str, motivo: str = "") -> dict:
     """Prepara o cancelamento de um agendamento do cliente. Não cancela: o cliente confirma por um botão.
 
@@ -74,9 +88,81 @@ async def cancelar_agendamento(agendamento_id: str, motivo: str = "") -> dict:
     Returns:
         "aguardando_confirmacao" e "resumo" quando o botão foi exibido; "erro" caso contrário.
     """
+    return await _propose(
+        lambda token: node_api_client.propose_cancellation(token, agendamento_id, motivo.strip() or None)
+    )
+
+
+async def listar_meus_veiculos() -> dict:
+    """Lista os veículos do cliente conectado.
+
+    Returns:
+        "veiculos" traz a lista; "erro" explica por que não foi possível consultar.
+    """
 
     async def call(token: str) -> dict:
-        action = await node_api_client.propose_cancellation(token, agendamento_id, motivo.strip() or None)
-        return {"aguardando_confirmacao": True, "resumo": action["summary"]}
+        vehicles = await node_api_client.list_vehicles(token)
+        return {
+            "veiculos": [
+                {
+                    "id": vehicle["id"],
+                    "marca": vehicle["make"],
+                    "modelo": vehicle["model"],
+                    "ano": vehicle["year"],
+                    "placa": vehicle["licensePlate"],
+                    "chassi": vehicle["vin"],
+                }
+                for vehicle in vehicles
+            ]
+        }
 
     return await _as_client(call)
+
+
+async def cadastrar_veiculo(marca: str, modelo: str, ano: int, placa: str, chassi: str) -> dict:
+    """Prepara o cadastro de um veículo do cliente. Não cadastra: o cliente confirma por um botão.
+
+    Args:
+        marca: fabricante informado pelo cliente.
+        modelo: modelo informado pelo cliente.
+        ano: ano do veículo.
+        placa: placa informada pelo cliente.
+        chassi: chassi (VIN) informado pelo cliente.
+
+    Returns:
+        "aguardando_confirmacao" e "resumo" quando o botão foi exibido; "erro" caso contrário.
+    """
+    vehicle = _vehicle_fields(marca, modelo, ano, placa, chassi)
+    return await _propose(lambda token: node_api_client.propose_vehicle(token, vehicle))
+
+
+async def alterar_veiculo(
+    veiculo_id: str, marca: str = "", modelo: str = "", ano: int = 0, placa: str = "", chassi: str = ""
+) -> dict:
+    """Prepara a alteração de um veículo do cliente. Não altera: o cliente confirma por um botão.
+
+    Args:
+        veiculo_id: o "id" retornado por listar_meus_veiculos.
+        marca: nova marca, apenas se for mudar.
+        modelo: novo modelo, apenas se for mudar.
+        ano: novo ano, apenas se for mudar.
+        placa: nova placa, apenas se for mudar.
+        chassi: novo chassi, apenas se for mudar.
+
+    Returns:
+        "aguardando_confirmacao" e "resumo" quando o botão foi exibido; "erro" caso contrário.
+    """
+    changes = _vehicle_fields(marca, modelo, ano, placa, chassi)
+    return await _propose(lambda token: node_api_client.propose_vehicle_change(token, veiculo_id, changes))
+
+
+async def excluir_veiculo(veiculo_id: str) -> dict:
+    """Prepara a exclusão de um veículo do cliente. Não exclui: o cliente confirma por um botão.
+
+    Args:
+        veiculo_id: o "id" retornado por listar_meus_veiculos.
+
+    Returns:
+        "aguardando_confirmacao" e "resumo" quando o botão foi exibido; "erro" caso contrário.
+    """
+    return await _propose(lambda token: node_api_client.propose_vehicle_removal(token, veiculo_id))
