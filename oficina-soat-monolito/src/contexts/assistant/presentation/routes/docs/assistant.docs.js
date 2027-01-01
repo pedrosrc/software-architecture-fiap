@@ -188,3 +188,37 @@
  *       404:
  *         description: Not found.
  */
+
+/**
+ * @swagger
+ * /assistant/tools/orders:
+ *   get:
+ *     summary: Service orders of the delegating client, without internal data
+ *     tags: [Assistant]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Orders.
+ */
+
+/**
+ * @swagger
+ * /assistant/tools/orders/{id}:
+ *   get:
+ *     summary: One service order with its status history
+ *     tags: [Assistant]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Orders.
+ *       404:
+ *         description: Not found.
+ */

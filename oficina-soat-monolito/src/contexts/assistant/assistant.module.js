@@ -4,6 +4,8 @@ import { vehicleActions } from './application/actions/vehicle.actions.js'
 import { AssistantActionRepository } from './infra/prisma/assistant-action.repository.js'
 import { AgentClient } from './infra/http/agent.client.js'
 import { LoginThrottleRepository } from '../identity/auth/infra/prisma/login-throttle.repository.js'
+import { ClientOrderQuery } from '../workshop/service_order/application/client-order.query.js'
+import { ClientOrderRepository } from '../workshop/service_order/infra/prisma/client-order.repository.js'
 import { createAppointmentService } from '../workshop/appointment/appointment.module.js'
 import { VehicleService } from '../workshop/vehicle/application/services/vehicle.service.js'
 import { VehicleRepository } from '../workshop/vehicle/infra/prisma/vehicle.repository.js'
@@ -21,5 +23,6 @@ export function createAssistant() {
       ...vehicleActions(vehicleService, appointmentService),
     },
   })
-  return { assistantService, appointmentService, vehicleService }
+  const orderQuery = new ClientOrderQuery(new ClientOrderRepository())
+  return { assistantService, appointmentService, vehicleService, orderQuery }
 }
