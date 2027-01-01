@@ -6,7 +6,7 @@ import { AssistantError } from '../../domain/assistant.error.js'
 import { MESSAGES } from '../../domain/assistant.constants.js'
 import logger from '../../../../shared/observability/logger.js'
 
-const { assistantService, appointmentService, vehicleService, orderQuery } = createAssistant()
+const { assistantService, appointmentService, vehicleService, orderQuery, budgetService } = createAssistant()
 
 const handle = (status, action) => async (req, res) => {
   try {
@@ -61,6 +61,12 @@ async function getOrder(req) {
   return describeOrder(order)
 }
 
+async function listBudgets(req) {
+  const budgets = await budgetService.list(ownerScope(req.user))
+  logRead(req, 'budgets')
+  return budgets
+}
+
 const propose = (type, input) =>
   handle(201, (req) => assistantService.propose(req.user, req.token.conversationId, type, input(req)))
 
@@ -72,6 +78,9 @@ export const AssistantController = {
   listVehicles: handle(200, listVehicles),
   listOrders: handle(200, listOrders),
   getOrder: handle(200, getOrder),
+  listBudgets: handle(200, listBudgets),
+  proposeApproval: propose('ACCEPT_BUDGET', (req) => ({ budgetId: req.params.id })),
+  proposeRefusal: propose('REFUSE_BUDGET', (req) => ({ budgetId: req.params.id, reason: req.body.reason })),
   proposeCancellation: propose('CANCEL_APPOINTMENT', (req) => ({
     appointmentId: req.params.id,
     reason: req.body.reason,

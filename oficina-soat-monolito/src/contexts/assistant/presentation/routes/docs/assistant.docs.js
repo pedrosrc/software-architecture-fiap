@@ -222,3 +222,62 @@
  *       404:
  *         description: Not found.
  */
+
+/**
+ * @swagger
+ * /assistant/tools/budgets:
+ *   get:
+ *     summary: Budgets of the delegating client, with vehicles and services
+ *     tags: [Assistant]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Budgets.
+ */
+
+/**
+ * @swagger
+ * /assistant/tools/budgets/{id}/approval:
+ *   post:
+ *     summary: Propose approving a budget, without approving it
+ *     tags: [Assistant]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       201:
+ *         description: Action awaiting confirmation.
+ *       404:
+ *         description: Not found.
+ *       409:
+ *         description: Not awaiting a decision.
+ */
+
+/**
+ * @swagger
+ * /assistant/tools/budgets/{id}/refusal:
+ *   post:
+ *     summary: Propose refusing a budget, without refusing it
+ *     tags: [Assistant]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       201:
+ *         description: Action awaiting confirmation.
+ *       404:
+ *         description: Not found.
+ *       409:
+ *         description: Not awaiting a decision.
+ */
