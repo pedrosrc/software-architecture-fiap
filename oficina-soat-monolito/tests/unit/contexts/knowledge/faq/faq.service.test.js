@@ -2,6 +2,7 @@ import { FaqService } from '../../../../../src/contexts/knowledge/faq/applicatio
 
 describe('FaqService', () => {
   let repository;
+  let faqIndex;
   let service;
 
   beforeEach(() => {
@@ -12,7 +13,11 @@ describe('FaqService', () => {
       update: jest.fn(async (id, data) => ({ id, ...data })),
       delete: jest.fn(),
     };
-    service = new FaqService(repository);
+    faqIndex = {
+      save: jest.fn().mockResolvedValue(true),
+      remove: jest.fn().mockResolvedValue(true),
+    };
+    service = new FaqService(repository, faqIndex);
   });
 
   it('cria pergunta pendente quando não há resposta', async () => {
@@ -85,6 +90,37 @@ describe('FaqService', () => {
   ])('%s retorna erro interno em caso de exceção', async (method, repositoryMethod, args) => {
     repository[repositoryMethod].mockRejectedValue(new Error('falha'));
     expect(await service[method](...args)).toEqual({ errors: [{ error: 'Internal server error' }] });
+  });
+
+  it('indexa no assistente a FAQ respondida', async () => {
+    const result = await service.create({ question: 'q', answer: 'a' });
+    expect(faqIndex.save).toHaveBeenCalledWith(expect.objectContaining({ id: 'f1', question: 'q', answer: 'a' }));
+    expect(result.indexed).toBe(true);
+  });
+
+  it('não indexa dúvida pendente recém-criada', async () => {
+    await service.create({ question: 'q' });
+    expect(faqIndex.save).not.toHaveBeenCalled();
+    expect(faqIndex.remove).not.toHaveBeenCalled();
+  });
+
+  it('retira do assistente a FAQ que volta a ficar pendente', async () => {
+    await service.update('f1', { answer: null });
+    expect(faqIndex.remove).toHaveBeenCalledWith('f1');
+  });
+
+  it('avisa quando a resposta é salva sem chegar ao assistente', async () => {
+    faqIndex.save.mockResolvedValue(false);
+    const result = await service.update('f1', { answer: 'a' });
+    expect(result.indexed).toBe(false);
+    expect(repository.update).toHaveBeenCalled();
+  });
+
+  it('não exclui a FAQ enquanto o assistente não a esquece', async () => {
+    faqIndex.remove.mockResolvedValue(false);
+    const result = await service.delete('f1');
+    expect(result.unavailable).toBe(true);
+    expect(repository.delete).not.toHaveBeenCalled();
   });
 
   it('propaga conflito de transação', async () => {

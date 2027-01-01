@@ -144,6 +144,7 @@ FAQ:
 - `status` é derivado de `answer` e não pode ser enviado (400). Resposta preenchida grava `ANSWERED`; ausente, `null` ou só com espaços grava `answer` nula e `PENDING`.
 - No `PATCH`, omitir `answer` mantém a resposta e o status; enviá-la vazia devolve a pergunta à fila `PENDING`.
 - `GET /faqs?status=PENDING|ANSWERED` filtra a lista, ordenada da mais antiga para a mais nova.
+- Com o agente configurado, FAQ respondida é indexada no assistente ao ser criada ou editada e sai do índice ao voltar a `PENDING`. Se a indexação falhar, a resposta traz `indexed: false`. A exclusão só acontece depois que o assistente a remove; sem isso, responde 503.
 
 Entrada de dados:
 

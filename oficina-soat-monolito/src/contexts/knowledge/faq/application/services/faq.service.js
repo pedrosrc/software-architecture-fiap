@@ -1,12 +1,17 @@
 import logger from '../../../../../shared/observability/logger.js'
 import { FaqValidator } from '../validators/faq.validator.js'
 import { answerState } from '../../domain/answer-state.js'
+import { FaqStatus } from '../../domain/constants/faq.constants.js'
+import { AgentFaqIndex } from '../../infra/http/agent-faq-index.client.js'
 import { pick } from '../../../../../shared/domain/pick.js'
 import { rethrowConflict } from '../../../../../shared/database/conflict.js'
 
+const ASSISTANT_UNAVAILABLE = 'O assistente está indisponível; a FAQ não foi excluída. Tente novamente.'
+
 export class FaqService {
-  constructor(faqRepository) {
+  constructor(faqRepository, faqIndex = new AgentFaqIndex()) {
     this.faqRepository = faqRepository
+    this.faqIndex = faqIndex
   }
 
   async create(data) {
@@ -16,7 +21,8 @@ export class FaqService {
       if (errors.length > 0) return { errors }
 
       const faq = await this.faqRepository.create({ question: data.question, ...answerState(data.answer) })
-      return { faq }
+      const indexed = faq.status === FaqStatus.ANSWERED ? await this.faqIndex.save(faq) : true
+      return { faq, indexed }
     } catch (error) {
       rethrowConflict(error)
       logger.error(error)
@@ -59,7 +65,8 @@ export class FaqService {
 
       const answerChanges = data.answer === undefined ? {} : answerState(data.answer)
       const faq = await this.faqRepository.update(id, { ...pick(data, ['question']), ...answerChanges })
-      return { faq }
+      const indexed = faq.status === FaqStatus.ANSWERED ? await this.faqIndex.save(faq) : await this.faqIndex.remove(id)
+      return { faq, indexed }
     } catch (error) {
       rethrowConflict(error)
       logger.error(error)
@@ -72,6 +79,8 @@ export class FaqService {
       const validator = new FaqValidator({}, this.faqRepository)
       const errors = await validator.validateDelete(id)
       if (errors.length > 0) return { errors }
+
+      if (!(await this.faqIndex.remove(id))) return { unavailable: true, errors: [ASSISTANT_UNAVAILABLE] }
 
       await this.faqRepository.delete(id)
       return {}
