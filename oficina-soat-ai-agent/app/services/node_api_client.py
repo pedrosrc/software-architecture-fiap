@@ -47,3 +47,13 @@ async def propose_vehicle_change(delegation_token: str, vehicle_id: str, changes
 
 async def propose_vehicle_removal(delegation_token: str, vehicle_id: str) -> dict:
     return await _propose(delegation_token, f"vehicles/{quote(vehicle_id, safe='')}/removal")
+
+
+async def list_orders(delegation_token: str) -> list[dict]:
+    response = await _request("GET", "/assistant/tools/orders", delegation_token)
+    return response.json()
+
+
+async def get_order(delegation_token: str, order_id: str) -> dict:
+    response = await _request("GET", f"/assistant/tools/orders/{quote(order_id, safe='')}", delegation_token)
+    return response.json()

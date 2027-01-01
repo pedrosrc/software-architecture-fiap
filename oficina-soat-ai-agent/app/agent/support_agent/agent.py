@@ -6,7 +6,9 @@ from app.agent.account_tools import (
     alterar_veiculo,
     cadastrar_veiculo,
     cancelar_agendamento,
+    detalhar_ordem,
     excluir_veiculo,
+    listar_minhas_ordens,
     listar_meus_agendamentos,
     listar_meus_veiculos,
 )
@@ -34,6 +36,8 @@ support_agent = LlmAgent(
         cadastrar_veiculo,
         alterar_veiculo,
         excluir_veiculo,
+        listar_minhas_ordens,
+        detalhar_ordem,
     ],
 )
 
