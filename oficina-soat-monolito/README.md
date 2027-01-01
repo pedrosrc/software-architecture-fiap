@@ -384,6 +384,12 @@ Regras:
 
 `SCHEDULE_OPEN_HOUR`, `SCHEDULE_CLOSE_HOUR`, `SCHEDULE_SLOTS_PER_HOUR` e `SCHEDULE_HORIZON_DAYS` ajustam esses valores. Feriados não são considerados.
 
+## Veículos
+
+- A exclusão é lógica e recusada enquanto houver ordem de serviço em andamento. Agendamentos do veículo excluído deixam de valer.
+- O cliente não vê nem altera veículos excluídos; a equipe continua vendo, para poder restaurar.
+- Placa e chassi são únicos entre veículos ativos, por índice parcial (o Prisma não o declara no schema). Restaurar é recusado se outro veículo ativo já os usa.
+
 ## Assistente
 
 O cliente conversa com o agente (`../oficina-soat-ai-agent`) somente por esta API, que define quem ele é.
@@ -394,6 +400,8 @@ O cliente conversa com o agente (`../oficina-soat-ai-agent`) somente por esta AP
 | `POST /assistant/actions/:id/confirm`, `/discard` | CLIENT | executa ou descarta uma ação proposta |
 | `GET /assistant/tools/appointments` | token delegado | agendamentos do cliente, para o agente |
 | `POST /assistant/tools/appointments/:id/cancellation` | token delegado | propõe um cancelamento |
+| `GET /assistant/tools/vehicles` | token delegado | veículos do cliente |
+| `POST /assistant/tools/vehicles`, `/:id/changes`, `/:id/removal` | token delegado | propõe cadastro, alteração ou exclusão de veículo |
 
 - O agente recebe um token de 2 minutos que não vale nas demais rotas e não confirma ações.
 - O modelo apenas propõe alterações. A execução depende do botão do cliente, em até 10 minutos, revalida posse e regras e acontece uma única vez.
