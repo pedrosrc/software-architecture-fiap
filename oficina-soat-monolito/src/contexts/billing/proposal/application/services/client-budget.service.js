@@ -1,12 +1,13 @@
 import { isDeepStrictEqual } from 'node:util'
 import { runInTransaction } from '../../../../../shared/database/transaction.js'
 import { BusinessError } from '../../../../../shared/errors/business-error.js'
-import { billedOrders, isAwaitingDecision, termsOf } from '../../domain/client-budget.js'
+import { billedOrders, isAwaitingDecision, termsOf, toTerms } from '../../domain/client-budget.js'
 
 export const BUDGET_MESSAGES = {
   NOT_FOUND: 'Orçamento não encontrado',
   NOT_DECIDABLE: 'Este orçamento não está aguardando a sua decisão',
-  CHANGED: 'O orçamento mudou desde que foi apresentado. Peça ao assistente para mostrar de novo',
+  CHANGED: 'O orçamento mudou desde que foi apresentado. Confira os valores atuais antes de decidir',
+  INVALID_DECISION: 'Informe a decisão (ACCEPTED ou REFUSED), o total e as ordens do orçamento apresentado',
 }
 
 export class ClientBudgetError extends BusinessError {
@@ -15,6 +16,14 @@ export class ClientBudgetError extends BusinessError {
     this.status = status
   }
 }
+
+const PORTAL_OBSERVATIONS = {
+  ACCEPTED: () => 'Orçamento aprovado pelo cliente no portal',
+  REFUSED: (reason) => `Orçamento recusado pelo cliente no portal${reason ? `: ${reason}` : ''}`,
+}
+
+const isPresentedTerms = ({ total, orders }) =>
+  Number.isFinite(total) && Array.isArray(orders) && orders.every((order) => order.id && Array.isArray(order.serviceIds))
 
 const present = (budget) => ({
   id: budget.id,
@@ -56,6 +65,14 @@ export class ClientBudgetService {
       if (errors.every((error) => typeof error === 'string')) throw new ClientBudgetError(errors, 409)
       throw new Error('Falha ao registrar a decisão do orçamento')
     })
+  }
+
+  async decideAsShown(id, { status, total, orders, reason }, scope) {
+    if (!Object.hasOwn(PORTAL_OBSERVATIONS, status ?? '') || !isPresentedTerms({ total, orders })) {
+      throw new ClientBudgetError(BUDGET_MESSAGES.INVALID_DECISION, 400)
+    }
+    const observation = PORTAL_OBSERVATIONS[status](reason?.trim().slice(0, 500))
+    await this.decide(id, { decision: status, terms: toTerms({ total, orders }), observation }, scope)
   }
 
   async require(id, scope) {

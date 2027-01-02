@@ -39,4 +39,12 @@ router.patch(
   (req, res) => ProposalController.updateStatus(req, res)
 );
 
+router.post(
+  '/:id/decision',
+  authMiddleware,
+  requireRole(['CLIENT']),
+  validateBody(shapes.clientDecision),
+  (req, res) => ProposalController.decide(req, res)
+);
+
 export default router;

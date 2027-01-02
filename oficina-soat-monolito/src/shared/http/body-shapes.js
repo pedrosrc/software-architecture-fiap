@@ -82,4 +82,10 @@ export const shapes = {
   proposal: { title: 'string', description: 'string', clientId: 'string', serviceOrders: ['string'] },
   proposalUpdate: { title: 'string', description: 'string', serviceOrders: ['string'] },
   decision: { status: 'string', observation: nullable('string') },
+  clientDecision: {
+    status: 'string',
+    reason: nullable('string'),
+    total: 'number',
+    orders: [{ id: 'string', serviceIds: ['string'] }],
+  },
 }
