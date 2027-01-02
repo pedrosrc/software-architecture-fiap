@@ -1,5 +1,6 @@
 import request from 'supertest'
-import { createApp } from '../../../app.js'
+import express from 'express'
+import { restrictCorsInProduction } from '../../../src/shared/http/cors.js'
 
 const ALLOWED_ORIGIN = 'https://soat.pedroleo.dev'
 const OTHER_ORIGIN = 'https://atacante.example.com'
@@ -12,7 +13,7 @@ describe('CORS', () => {
   })
 
   function preflight(origin) {
-    return request(createApp())
+    return request(express().use(restrictCorsInProduction()))
       .options('/auth/login')
       .set('Origin', origin)
       .set('Access-Control-Request-Method', 'POST')
