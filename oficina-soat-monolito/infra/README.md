@@ -1,6 +1,6 @@
 # Infraestrutura do monólito
 
-Infraestrutura como código do `oficina-soat-monolito`: Terraform para a AWS (`infra/terraform`), manifests Kubernetes (`k8s/`) e workflows do GitHub Actions (`.github/workflows/`, na raiz do repositório).
+Infraestrutura como código do `oficina-soat-monolito`: Terraform para a AWS (`infra/terraform`), manifests Kubernetes (`k8s/`) e workflows do GitHub Actions (`infra/workflows/`, desativados).
 
 > **Estado da validação:** nada aqui foi aplicado na AWS. Não houve `terraform plan`, `apply` ou `destroy`, e os workflows não foram executados no GitHub. A validação foi somente estática: `terraform fmt` e `validate`, kubeconform, renderização dos templates com valores fictícios e actionlint. O recurso `Instrumentation` não teve o schema validado, por ser um CRD.
 
@@ -210,11 +210,13 @@ terraform -chdir=infra/terraform destroy
 
 ## GitHub Actions
 
+O deploy em produção é feito na VPS, como descrito no [README da raiz](../../README.md#produção-vps-da-hostinger). Os workflows de deploy e destroy na AWS ficam em [`infra/workflows/`](workflows/) como referência histórica. Para voltar a usá-los, mova-os para `.github/workflows/`.
+
 | Workflow | Disparo | O que faz |
 | --- | --- | --- |
 | `monolito-ci.yml` | push e pull request no monólito | testes unitários, testes de integração com PostgreSQL 16, build da imagem sem push, `terraform fmt` e `validate` |
-| `monolito-deploy.yml` | manual | build e push da imagem, `plan` e `apply` (opção `infra-e-aplicacao`), secrets e rollout |
-| `monolito-destroy.yml` | manual, digitando `destruir` | remove o Load Balancer e roda `terraform destroy` |
+| `monolito-deploy.yml` | desativado (era manual) | build e push da imagem, `plan` e `apply` (opção `infra-e-aplicacao`), secrets e rollout |
+| `monolito-destroy.yml` | desativado (era manual, digitando `destruir`) | remove o Load Balancer e roda `terraform destroy` |
 
 | Tipo | Nomes |
 | --- | --- |
