@@ -356,7 +356,60 @@ Em relação às fases distribuídas:
 - A mensageria virou chamadas de serviço e eventos dentro do processo.
 - A Lambda de autenticação virou parte da própria aplicação: o cliente entra em `POST /auth/login` com CPF e senha.
 
-Os manifests Kubernetes estão em `oficina-soat-monolito/k8s` e os workflows em `.github/workflows`, na raiz do repositório. Só o Terraform (cluster EKS e RDS) está em `oficina-soat-monolito/infra`. Consulte o [README do monólito](oficina-soat-monolito/README.md) e o [README de infraestrutura](oficina-soat-monolito/infra/README.md).
+Os manifests Kubernetes estão em `oficina-soat-monolito/k8s`, o Terraform (cluster EKS e RDS) e os workflows desativados da versão em AWS estão em `oficina-soat-monolito/infra`, e os workflows ativos estão em `.github/workflows`, na raiz do repositório. Consulte o [README do monólito](oficina-soat-monolito/README.md) e o [README de infraestrutura](oficina-soat-monolito/infra/README.md).
+
+### Produção: VPS da Hostinger
+
+O monólito roda em produção em uma VPS Ubuntu da Hostinger. Docker Hub, Terraform e EKS não fazem parte desse caminho: a API atende no máximo dois usuários simultâneos.
+
+```mermaid
+flowchart LR
+    Cliente["Cliente"] -->|"HTTPS 443"| Nginx["Nginx + Certbot"]
+    subgraph VPS["VPS Ubuntu"]
+        Nginx --> API["soat-api: Node.js 22 no PM2"]
+        API -->|"127.0.0.1:5432"| PG[("PostgreSQL 17 em Docker")]
+    end
+    GHA["GitHub Actions"] -->|"SSH"| VPS
+```
+
+| Item | Configuração |
+| --- | --- |
+| Diretório | `/var/www/software-architecture-fiap/oficina-soat-monolito` |
+| Runtime | Node.js 22 instalado na máquina |
+| Banco | PostgreSQL 17 no container `postgresql-exhl-postgresql-1`, exposto em `127.0.0.1:5432` |
+| ORM | Prisma 6.19.3 |
+| Processo | PM2, nome `soat-api`, definido em [`ecosystem.config.cjs`](oficina-soat-monolito/ecosystem.config.cjs) |
+| Proxy e SSL | Nginx nas portas 80 e 443, com certificado do Certbot, encaminhando para a porta da API |
+| Variáveis de ambiente | `.env` na pasta do monólito, fora do versionamento |
+
+Nginx, Certbot, o container do banco e o `.env` são configurados manualmente na VPS.
+
+#### Deploy automático
+
+O workflow [`deploy-vps.yml`](.github/workflows/deploy-vps.yml) roda a cada push na `main` que altere `oficina-soat-monolito/` ou o próprio workflow. Mudanças apenas em arquivos `.md`, em `k8s/` ou em `infra/` não disparam o deploy. Ele também pode ser executado manualmente pela aba Actions.
+
+Pela conexão SSH, o workflow executa:
+
+1. `git pull --ff-only origin main`
+2. `npm ci --omit=dev` (o projeto é JavaScript, sem etapa de build)
+3. `npx prisma@6.19.3 generate`
+4. `npx prisma@6.19.3 migrate deploy`
+5. `pm2 restart soat-api --update-env`
+6. Consulta a `/health/ready`, que faz o job falhar se a API não voltar
+
+Dois deploys nunca rodam ao mesmo tempo. A API pode ficar indisponível por alguns instantes durante a instalação das dependências e o reinício. O deploy não espera o resultado do workflow de CI e não há rollback automático.
+
+Secrets necessários no repositório: `VPS_HOST`, `VPS_USER` e `VPS_SSH_KEY` (chave privada cuja chave pública está no `authorized_keys` desse usuário).
+
+O `pm2 restart` mantém a definição do processo já registrada no PM2. Para aplicar uma mudança feita em `ecosystem.config.cjs`, rode uma vez na VPS:
+
+```bash
+pm2 delete soat-api
+pm2 start ecosystem.config.cjs
+pm2 save
+```
+
+Os workflows [`monolito-deploy.yml`](oficina-soat-monolito/infra/workflows/monolito-deploy.yml) e [`monolito-destroy.yml`](oficina-soat-monolito/infra/workflows/monolito-destroy.yml), da versão em AWS, ficam apenas como referência histórica. Por estarem fora de `.github/workflows`, o GitHub Actions não os executa.
 
 ## Colaboração
 
