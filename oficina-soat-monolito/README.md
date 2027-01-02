@@ -296,7 +296,7 @@ Variável opcional vazia é tratada como ausente.
 | `DATABASE_URL` | sim | conexão PostgreSQL |
 | `JWT_SECRET` | sim | assinatura dos tokens |
 | `PORT` | não | padrão 3000 |
-| `NODE_ENV` | não | `production` mantém a verificação TLS padrão do SMTP sem autenticação |
+| `NODE_ENV` | não | `production` mantém a verificação TLS padrão do SMTP sem autenticação e libera CORS somente para `https://soat.pedroleo.dev` |
 | `LOG_LEVEL` | não | nível do pino, padrão `info` |
 | `SMTP_HOST`, `SMTP_PORT` | não | padrão `localhost:1025` |
 | `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | não | TLS e autenticação |

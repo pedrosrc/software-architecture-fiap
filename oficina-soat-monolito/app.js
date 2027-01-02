@@ -2,6 +2,7 @@ import express from 'express'
 import pinoHttp from 'pino-http'
 import logger from './src/shared/observability/logger.js'
 import { setupRoutes } from './routes.js'
+import { restrictCorsInProduction } from './src/shared/http/cors.js'
 
 const SENSITIVE_RESPONSE_FIELDS = ['password', 'passwordChangedAt']
 
@@ -10,6 +11,7 @@ export function createApp() {
 
   app.set('json replacer', (key, value) => (SENSITIVE_RESPONSE_FIELDS.includes(key) ? undefined : value))
   app.use(pinoHttp({ logger }))
+  app.use(restrictCorsInProduction())
   app.use(express.json())
   setupRoutes(app)
 
