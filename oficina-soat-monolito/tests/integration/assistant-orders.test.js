@@ -54,7 +54,7 @@ describe('ordens pelo assistente', () => {
     expect(body).toEqual({
       id: orderId,
       description: 'Barulho no freio',
-      openedAt: expect.stringContaining('feira'),
+      openedAt: expect.stringMatching(/^(domingo|segunda-feira|terça-feira|quarta-feira|quinta-feira|sexta-feira|sábado), \d{2}\/\d{2}\/\d{4}/),
       status: 'WAITING_APPROVAL',
       vehicle: { licensePlate: expect.any(String), make: 'Fiat', model: 'Uno' },
       services: [expect.any(String)],
