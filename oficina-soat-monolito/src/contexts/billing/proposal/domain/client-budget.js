@@ -12,9 +12,15 @@ export function isAwaitingDecision(budget) {
   )
 }
 
-export const termsOf = (budget) => ({
-  total: budget.totalAmount,
-  orders: billedOrders(budget)
-    .map(({ id, services }) => ({ id, serviceIds: services.map(({ serviceId }) => serviceId).sort() }))
+export const toTerms = ({ total, orders }) => ({
+  total,
+  orders: orders
+    .map(({ id, serviceIds }) => ({ id, serviceIds: [...serviceIds].sort() }))
     .sort((first, second) => first.id.localeCompare(second.id)),
 })
+
+export const termsOf = (budget) =>
+  toTerms({
+    total: budget.totalAmount,
+    orders: billedOrders(budget).map(({ id, services }) => ({ id, serviceIds: services.map(({ serviceId }) => serviceId) })),
+  })

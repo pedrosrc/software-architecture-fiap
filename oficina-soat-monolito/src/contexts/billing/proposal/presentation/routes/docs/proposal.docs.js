@@ -178,3 +178,59 @@
  *       500:
  *         description: Internal server error
  */
+/**
+ * @swagger
+ * /proposals/{id}/decision:
+ *   post:
+ *     summary: Client decision on the own proposal
+ *     description: >
+ *       Decisão única do cliente dono do orçamento, aceita somente com todas as ordens aguardando aprovação.
+ *       O total e as ordens enviados precisam ser os atuais, senão nada é alterado (409).
+ *     tags: [Proposals]
+ *     security:
+ *      - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *        application/json:
+ *          schema:
+ *            type: object
+ *            required: [status, total, orders]
+ *            properties:
+ *              status:
+ *                type: string
+ *                enum: [ACCEPTED, REFUSED]
+ *              reason:
+ *                type: string
+ *                nullable: true
+ *              total:
+ *                type: number
+ *              orders:
+ *                type: array
+ *                items:
+ *                  type: object
+ *                  properties:
+ *                    id:
+ *                      type: string
+ *                    serviceIds:
+ *                      type: array
+ *                      items:
+ *                        type: string
+ *     responses:
+ *       204:
+ *         description: Decision recorded
+ *       400:
+ *         description: Invalid decision
+ *       403:
+ *         description: Only the client can use this route
+ *       404:
+ *         description: Proposal not found for this client
+ *       409:
+ *         description: Proposal changed or no longer awaiting a decision
+ */

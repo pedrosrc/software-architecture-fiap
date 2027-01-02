@@ -330,6 +330,7 @@ Variável opcional vazia é tratada como ausente.
 | `GET /service-orders/details/average_execution` | ADMIN | tempo médio de execução |
 | `/proposals`, `PATCH /proposals/:id/updateStatus` | ADMIN, MECHANIC | orçamentos e decisão |
 | `GET /proposals/:id` | ADMIN, MECHANIC, CLIENT (só o próprio) | consulta de um orçamento |
+| `POST /proposals/:id/decision` | CLIENT (só o próprio) | aprovação ou recusa pelo portal, com o total e as ordens apresentados |
 | `/faqs` | ADMIN | base de conhecimento do assistente de IA |
 | `POST /payments/callback` | público | webhook do Mercado Pago |
 | `GET /payments` | ADMIN | pagamentos |
