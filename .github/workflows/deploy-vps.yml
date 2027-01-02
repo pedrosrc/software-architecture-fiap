@@ -37,8 +37,8 @@ jobs:
             cd /var/www/software-architecture-fiap/oficina-soat-monolito
             git pull --ff-only origin main
             npm ci --omit=dev
-            npx prisma@6.19.3 generate
-            npx prisma@6.19.3 migrate deploy
+            npx -y prisma@6.19.3 generate
+            npx -y prisma@6.19.3 migrate deploy
             pm2 restart soat-api --update-env
             port="$(sed -n 's/^PORT=//p' .env | tail -n 1 | tr -d "\"'\r")"
             curl --fail --silent --show-error --retry 15 --retry-delay 2 --retry-connrefused "http://127.0.0.1:${port:-3000}/health/ready"
